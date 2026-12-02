@@ -13,6 +13,18 @@ DEFAULT_NEWTONIAN_N_THRESHOLD: float = 0.975
 DEFAULT_SQUEEZE_BOUNDARY_BASE: float = 0.6
 DEFAULT_SURFACE_TORQUE_REF: float = 50.0
 DEFAULT_NEWTONIAN_T_TOP_TARGET: float = 30.0
+# Early ladder steps stay Newtonian until the speeds span this much.
+MIN_RPM_SPAN_FOR_N: float = 1.5
+# Torque must move at least this much across that span before the slope is trusted.
+MIN_TORQUE_SPAN_FOR_N: float = 1.05
+# Fitted slopes at or below this are too flat to invert safely.
+MIN_STEP_N: float = 0.15
+CONFIDENT_N_R_SQUARED: float = 0.80
+CONFIDENT_N_MIN_POINTS: int = 3
+# Two-point and poor fits may multiply RPM by at most this.
+MAX_STEP_EXPLORATORY: float = 4.0
+# A three-point fit with a real slope may multiply RPM by at most this.
+MAX_STEP_CONFIDENT: float = 8.0
 
 
 def torque_window_for_target(
@@ -125,19 +137,108 @@ def suggest_rpm_for_torque_target(
     *,
     rpm_min: float,
     rpm_max: float,
+    max_step_ratio: Optional[float] = None,
 ) -> float:
-    """n-aware RPM step toward a ladder torque target."""
+    """n-aware RPM step toward a ladder torque target.
+
+    A slope at or below 0.05 is raised to ``MIN_STEP_N`` so a flat fit still
+    moves with the power law. That enlarged step is held to
+    ``MAX_STEP_EXPLORATORY`` unless the caller passes a tighter cap.
+    """
     from viscometry.discovery.rpm_calibration import clamp_hardware_rpm
 
+    current = float(current_rpm)
+    cap = None if max_step_ratio is None else float(max_step_ratio)
     if measured_torque_pct <= 0:
-        return clamp_hardware_rpm(current_rpm * 2.0, rpm_min=rpm_min, rpm_max=rpm_max)
-    ratio = float(target_torque) / float(measured_torque_pct)
-    n = float(n_probe)
-    if n > 0.05:
-        rpm_raw = current_rpm * (ratio ** (1.0 / n))
+        rpm_raw = current * 2.0
     else:
-        rpm_raw = current_rpm * ratio
+        ratio = float(target_torque) / float(measured_torque_pct)
+        n = float(n_probe)
+        if n <= 0.05:
+            n = MIN_STEP_N
+            if cap is None or cap > MAX_STEP_EXPLORATORY:
+                cap = MAX_STEP_EXPLORATORY
+        rpm_raw = current * (ratio ** (1.0 / n))
+    if cap is not None and cap > 1.0 and current > 0:
+        rpm_raw = min(max(rpm_raw, current / cap), current * cap)
     return clamp_hardware_rpm(rpm_raw, rpm_min=rpm_min, rpm_max=rpm_max)
+
+
+def rpm_step_policy(
+    rpms: Sequence[float],
+    torques: Sequence[float],
+) -> Dict[str, object]:
+    """Choose the flow index and RPM-ratio cap for the next ladder step.
+
+    One reading, or a speed span below ``MIN_RPM_SPAN_FOR_N``, stays Newtonian.
+    Two in-range readings that already span that much may jump by at most 4×.
+    Three or more readings with a decent power-law fit may jump by at most 8×.
+    A wide speed span that barely moves torque takes the 4× exploratory step.
+    """
+    points: List[Tuple[float, float]] = []
+    for rpm, torque in zip(rpms, torques):
+        speed = float(rpm)
+        measured = float(torque)
+        if speed > 0 and measured > 0:
+            points.append((speed, measured))
+
+    neutral: Dict[str, object] = {
+        "n_step": 1.0,
+        "max_step_ratio": None,
+        "trusted": False,
+        "n_fit": None,
+        "r_squared": 0.0,
+        "fit_method": "newtonian_until_span",
+    }
+    if len(points) < 2:
+        return neutral
+
+    speeds = [speed for speed, _measured in points]
+    measured_torques = [measured for _speed, measured in points]
+    rpm_span = max(speeds) / min(speeds)
+    torque_span = max(measured_torques) / min(measured_torques)
+    fit = fit_n_probe(speeds, measured_torques)
+    n_fit = float(fit["n_probe"])
+    r_squared = float(fit["r_squared"])
+    if rpm_span < MIN_RPM_SPAN_FOR_N:
+        return {
+            **neutral,
+            "n_fit": n_fit,
+            "r_squared": r_squared,
+        }
+    if torque_span < MIN_TORQUE_SPAN_FOR_N:
+        return {
+            "n_step": MIN_STEP_N,
+            "max_step_ratio": MAX_STEP_EXPLORATORY,
+            "trusted": True,
+            "n_fit": n_fit,
+            "r_squared": r_squared,
+            "fit_method": "exploratory_flat",
+        }
+
+    n_step = n_fit if n_fit >= MIN_STEP_N else MIN_STEP_N
+    confident = (
+        len(points) >= CONFIDENT_N_MIN_POINTS
+        and r_squared >= CONFIDENT_N_R_SQUARED
+        and n_fit >= MIN_STEP_N
+    )
+    if confident:
+        return {
+            "n_step": n_step,
+            "max_step_ratio": MAX_STEP_CONFIDENT,
+            "trusted": True,
+            "n_fit": n_fit,
+            "r_squared": r_squared,
+            "fit_method": "power_law",
+        }
+    return {
+        "n_step": n_step,
+        "max_step_ratio": MAX_STEP_EXPLORATORY,
+        "trusted": True,
+        "n_fit": n_fit,
+        "r_squared": r_squared,
+        "fit_method": "capped_early_or_poor_fit",
+    }
 
 
 def solve_rpm_for_torque(

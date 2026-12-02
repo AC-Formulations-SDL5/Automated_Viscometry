@@ -357,6 +357,86 @@ class TestTorqueLadderMath(unittest.TestCase):
         self.assertAlmostEqual(t_top_target(1.0), 30.0)
         self.assertAlmostEqual(t_top_target(0.5), 50.0 * (0.6 ** 0.5), places=2)
 
+    def test_step_policy_stays_newtonian_until_the_speeds_span(self):
+        from viscometry.discovery.torque_ladder import rpm_step_policy, suggest_rpm_for_torque_target
+
+        early = rpm_step_policy([5.0], [11.0])
+        self.assertFalse(early["trusted"])
+        self.assertEqual(early["n_step"], 1.0)
+        self.assertIsNone(early["max_step_ratio"])
+        first = suggest_rpm_for_torque_target(
+            5.0, 11.0, 20.0, early["n_step"], rpm_min=0.1, rpm_max=200.0
+        )
+        self.assertAlmostEqual(first, 5.0 * 20.0 / 11.0, places=4)
+
+        narrow = rpm_step_policy([5.0, 6.0], [11.0, 12.0])
+        self.assertFalse(narrow["trusted"])
+        self.assertEqual(narrow["n_step"], 1.0)
+
+    def test_two_point_shear_thinning_jump_is_capped_at_four(self):
+        from viscometry.discovery.torque_ladder import rpm_step_policy, suggest_rpm_for_torque_target
+
+        policy = rpm_step_policy([5.0, 9.0], [11.0, 12.8])
+        self.assertTrue(policy["trusted"])
+        self.assertAlmostEqual(policy["n_step"], 0.25, delta=0.05)
+        self.assertEqual(policy["max_step_ratio"], 4.0)
+        nxt = suggest_rpm_for_torque_target(
+            9.0,
+            12.8,
+            20.0,
+            policy["n_step"],
+            rpm_min=0.1,
+            rpm_max=200.0,
+            max_step_ratio=policy["max_step_ratio"],
+        )
+        self.assertAlmostEqual(nxt, 36.0, places=2)
+        self.assertLess(nxt, 9.0 * (20.0 / 12.8) ** (1.0 / 0.25))
+
+    def test_three_point_fit_may_jump_further_and_a_poor_fit_may_not(self):
+        from viscometry.discovery.torque_ladder import rpm_step_policy
+
+        rpms = [5.0, 15.0, 45.0]
+        torques = [11.0 * ((rpm / 5.0) ** 0.25) for rpm in rpms]
+        confident = rpm_step_policy(rpms, torques)
+        self.assertEqual(confident["fit_method"], "power_law")
+        self.assertEqual(confident["max_step_ratio"], 8.0)
+        self.assertAlmostEqual(confident["n_step"], 0.25, delta=0.03)
+
+        poor = rpm_step_policy([5.0, 12.0, 40.0], [11.0, 18.0, 12.0])
+        self.assertLess(poor["r_squared"], 0.8)
+        self.assertEqual(poor["max_step_ratio"], 4.0)
+
+    def test_flat_wide_span_takes_a_capped_exploratory_step(self):
+        from viscometry.discovery.torque_ladder import rpm_step_policy, suggest_rpm_for_torque_target
+
+        policy = rpm_step_policy([5.0, 20.0], [11.0, 11.2])
+        self.assertEqual(policy["fit_method"], "exploratory_flat")
+        self.assertEqual(policy["n_step"], 0.15)
+        self.assertEqual(policy["max_step_ratio"], 4.0)
+        nxt = suggest_rpm_for_torque_target(
+            20.0,
+            11.2,
+            20.0,
+            0.0,
+            rpm_min=0.1,
+            rpm_max=200.0,
+        )
+        self.assertAlmostEqual(nxt, 80.0, places=2)
+
+    def test_downward_step_is_capped_too(self):
+        from viscometry.discovery.torque_ladder import suggest_rpm_for_torque_target
+
+        nxt = suggest_rpm_for_torque_target(
+            10.0,
+            40.0,
+            20.0,
+            0.25,
+            rpm_min=0.1,
+            rpm_max=200.0,
+            max_step_ratio=4.0,
+        )
+        self.assertAlmostEqual(nxt, 2.5, places=4)
+
 
 class TestDiscoveryLanding(unittest.TestCase):
     def _mock_cell_data(self, hit_z: float, torque: float, rpm: float = 5.0):
@@ -536,6 +616,43 @@ class TestDiscoverRpmStage2(unittest.TestCase):
         self.assertEqual(probe.calls.count(5.0), 1)
         self.assertTrue(result.get("screening_rpms"))
         self.assertNotIn(result.get("status"), ("ladder_failed", "ladder_over_range"))
+
+    def test_first_ladder_step_stays_newtonian(self):
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        probe = PowerLawFakeProbe(k=3.0, n=1.0)
+        cfg = _default_cfg(
+            discovery_stage2_enabled=True,
+            hello_probe_rpm=5.0,
+            ladder_max_iterations_per_target=5,
+        )
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            discover_rpm_stage2(1, probe, config=cfg)
+        self.assertEqual(probe.calls[0][2], 5.0)
+        self.assertAlmostEqual(probe.calls[1][2], 5.0 * 20.0 / 15.0, delta=0.02)
+
+    def test_strong_shear_thinning_jumps_to_the_first_window(self):
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        probe = PowerLawFakeProbe(k=11.0 / (5.0 ** 0.25), n=0.25)
+        cfg = _default_cfg(
+            discovery_stage2_enabled=True,
+            hello_probe_rpm=5.0,
+            ladder_max_iterations_per_target=5,
+            min_power_law_r_squared=0.5,
+        )
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            result = discover_rpm_stage2(1, probe, config=cfg, max_screening_rpms=6)
+        self.assertNotIn(
+            result.get("status"),
+            ("ladder_failed", "ladder_window_unreachable", "probe_failed"),
+        )
+        self.assertIsNotNone(result.get("rpm_20"))
+        self.assertGreaterEqual(len(probe.calls), 3)
+        self.assertGreater(probe.calls[2][2], probe.calls[1][2] * 2.5)
+        self.assertLessEqual(probe.calls[2][2], probe.calls[1][2] * 4.0 + 0.05)
 
 
 class TestSampleWindowStop(unittest.TestCase):

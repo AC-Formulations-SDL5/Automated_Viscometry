@@ -28,6 +28,7 @@ from viscometry.discovery.torque_ladder import (
     LADDER_TARGETS,
     fit_n_probe,
     is_newtonian_probe,
+    rpm_step_policy,
     select_screening_rpms,
     solve_rpm_for_torque,
     suggest_rpm_for_torque_target,
@@ -61,7 +62,7 @@ DEFAULT_LADDER_TARGETS: Tuple[float, ...] = LADDER_TARGETS
 DEFAULT_LADDER_TOLERANCE_PCT: float = 2.5
 DEFAULT_NEWTONIAN_N_THRESHOLD: float = 0.975
 DEFAULT_SQUEEZE_BOUNDARY_BASE: float = 0.6
-DEFAULT_LADDER_MAX_ITER_PER_TARGET: int = 5
+DEFAULT_LADDER_MAX_ITER_PER_TARGET: int = 8
 DEFAULT_LANDING_TORQUE_WINDOW: Tuple[float, float] = (45.0, 55.0)
 DEFAULT_MIN_LADDER_POINTS: int = 3
 DEFAULT_MIN_POWER_LAW_R2: float = 0.85
@@ -521,6 +522,46 @@ def _screening_rungs(
     return rows
 
 
+def _ladder_rpm_step(
+    probes: List[DiscoveryProbeRecord],
+    current_rpm: float,
+    measured_torque: float,
+    target_torque: float,
+    cfg: DiscoveryConfig,
+) -> Tuple[float, dict]:
+    """Next ladder RPM from the in-range probe history.
+
+    Readings at or above the over-range ceiling are left out of the fit.
+    The first step stays Newtonian until the kept speeds span enough to
+    estimate a slope; later steps are capped inside rpm_step_policy.
+    """
+    ceiling = float(cfg.over_range_torque_pct)
+    rpms: List[float] = []
+    torques: List[float] = []
+    for row in probes:
+        try:
+            rpm_value = float(row.get("rpm"))  # type: ignore[arg-type]
+            torque_value = float(row.get("torque"))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            continue
+        if rpm_value <= 0 or torque_value <= 0 or torque_value >= ceiling:
+            continue
+        rpms.append(rpm_value)
+        torques.append(torque_value)
+    policy = rpm_step_policy(rpms, torques)
+    cap = policy.get("max_step_ratio")
+    nxt = suggest_rpm_for_torque_target(
+        current_rpm,
+        measured_torque,
+        target_torque,
+        float(policy["n_step"]),
+        rpm_min=cfg.rpm_min,
+        rpm_max=cfg.rpm_max,
+        max_step_ratio=None if cap is None else float(cap),
+    )
+    return round_rpm_2dp(nxt), policy
+
+
 def _hello_probe_rpms(cfg: DiscoveryConfig) -> List[float]:
     """Hello attempts: configured start (5 RPM), then 1 RPM, then the hardware floor."""
     ordered: List[float] = []
@@ -615,6 +656,7 @@ def discover_rpm_stage2(
 
     last_rpm = hello_rpm
     last_torque = float(hello_torque)
+    # Stays Newtonian until rpm_step_policy has a wide enough speed span.
     n_estimate = 1.0
     # The in-range hello reading is the first ladder observation at that RPM.
     reusable_hello: Optional[Tuple[float, float]] = (float(hello_rpm), float(hello_torque))
@@ -691,15 +733,8 @@ def discover_rpm_stage2(
                 )
             )
         else:
-            rpm_seed = round_rpm_2dp(
-                suggest_rpm_for_torque_target(
-                    last_rpm,
-                    last_torque,
-                    target,
-                    n_estimate,
-                    rpm_min=cfg.rpm_min,
-                    rpm_max=cfg.rpm_max,
-                )
+            rpm_seed, _seed_policy = _ladder_rpm_step(
+                probes, last_rpm, last_torque, target, cfg
             )
 
         rpm = rpm_seed
@@ -780,6 +815,9 @@ def discover_rpm_stage2(
                     if t_cand_f - tol > float(torque) and t_cand_f not in converged:
                         unreachable_targets[t_cand_f] = "out_of_range"
 
+            step_rpm, step_policy = _ladder_rpm_step(
+                probes, rpm, float(torque), target, cfg
+            )
             extra = _ladder_fields_from_converged(
                 converged,
                 cfg.ladder_targets,
@@ -787,6 +825,9 @@ def discover_rpm_stage2(
                 max_screening_rpms=max_screening_rpms,
                 unreachable_targets=unreachable_targets,
             )
+            if step_policy.get("trusted") and step_policy.get("n_fit") is not None:
+                extra["n_probe"] = step_policy["n_fit"]
+                n_estimate = float(step_policy["n_step"])
             if len(converged) >= 2:
                 fit_pts = list(converged.values())
                 fit_r = fit_n_probe(
@@ -875,16 +916,7 @@ def discover_rpm_stage2(
                 hit = True
                 break
 
-            rpm = round_rpm_2dp(
-                suggest_rpm_for_torque_target(
-                    rpm,
-                    torque,
-                    target,
-                    n_estimate,
-                    rpm_min=cfg.rpm_min,
-                    rpm_max=cfg.rpm_max,
-                )
-            )
+            rpm = step_rpm
 
         if (
             not hit
