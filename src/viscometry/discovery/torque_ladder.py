@@ -25,6 +25,14 @@ CONFIDENT_N_MIN_POINTS: int = 3
 MAX_STEP_EXPLORATORY: float = 4.0
 # A three-point fit with a real slope may multiply RPM by at most this.
 MAX_STEP_CONFIDENT: float = 8.0
+# Six rungs, 5% apart. The third is the one predicted to finish the descent at 50%.
+LADDER_WINDOW_STEP: float = 5.0
+LADDER_WINDOW_COUNT: int = 6
+LADDER_WINDOW_LO: float = 20.0
+# Stay under the discovery duck threshold (80% on the first sample).
+LADDER_WINDOW_HI: float = 75.0
+# Window slides use these fits. A flat exploratory step is not a slope.
+WINDOW_FIT_METHODS = ("power_law", "capped_early_or_poor_fit")
 
 
 def torque_window_for_target(
@@ -113,6 +121,42 @@ def is_newtonian_probe(
     threshold: float = DEFAULT_NEWTONIAN_N_THRESHOLD,
 ) -> bool:
     return float(n_probe) >= float(threshold)
+
+
+def ladder_window_for_n(
+    n_probe: float,
+    *,
+    end_torque: float = DEFAULT_SURFACE_TORQUE_REF,
+    squeeze_base: float = DEFAULT_SQUEEZE_BOUNDARY_BASE,
+    step: float = LADDER_WINDOW_STEP,
+    count: int = LADDER_WINDOW_COUNT,
+    torque_lo: float = LADDER_WINDOW_LO,
+    torque_hi: float = LADDER_WINDOW_HI,
+) -> Tuple[float, ...]:
+    """Six torque targets whose third rung should land near ``end_torque`` after descent.
+
+    The anchor is ``end_torque * squeeze_base**n``, snapped to ``step``. The block is
+    that anchor minus two steps through plus three steps, shifted so it stays inside
+    ``torque_lo``–``torque_hi``. ``n = 1`` reproduces 20–45%.
+    """
+    n = max(0.0, float(n_probe))
+    spacing = float(step)
+    n_rungs = max(1, int(count))
+    if spacing <= 0:
+        spacing = LADDER_WINDOW_STEP
+    anchor = float(end_torque) * (float(squeeze_base) ** n)
+    snapped = spacing * math.floor((anchor / spacing) + 0.5)
+    start = snapped - 2.0 * spacing
+    targets = [start + spacing * i for i in range(n_rungs)]
+    span = spacing * (n_rungs - 1)
+    floor = float(torque_lo)
+    ceiling = float(torque_hi)
+    if targets[0] < floor:
+        targets = [floor + spacing * i for i in range(n_rungs)]
+    if targets[-1] > ceiling:
+        top_start = ceiling - span
+        targets = [top_start + spacing * i for i in range(n_rungs)]
+    return tuple(float(t) for t in targets)
 
 
 def t_top_target(

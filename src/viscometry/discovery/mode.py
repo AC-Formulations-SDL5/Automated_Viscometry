@@ -28,6 +28,9 @@ from viscometry.discovery.torque_ladder import (
     LADDER_TARGETS,
     fit_n_probe,
     is_newtonian_probe,
+    MIN_STEP_N,
+    WINDOW_FIT_METHODS,
+    ladder_window_for_n,
     rpm_step_policy,
     select_screening_rpms,
     solve_rpm_for_torque,
@@ -477,7 +480,13 @@ def _ladder_fields_from_converged(
     if extra_rungs:
         rungs = list(rungs) + list(extra_rungs)
     fields["screening_rungs"] = rungs
-    fields["screening_rpms"] = select_screening_rpms(rungs, max_rpms=max_screening_rpms)
+    fields["ladder_targets"] = [float(t) for t in ladder]
+    fields["screening_rpms"] = select_screening_rpms(
+        rungs,
+        max_rpms=max_screening_rpms,
+        torque_lo=float(ladder[0]),
+        torque_hi=float(ladder[-1]),
+    )
     fields["screening_phase"] = screening_phase
     if ladder_failure_reason:
         fields["ladder_failure_reason"] = ladder_failure_reason
@@ -560,6 +569,84 @@ def _ladder_rpm_step(
         max_step_ratio=None if cap is None else float(cap),
     )
     return round_rpm_2dp(nxt), policy
+
+
+def _proposed_ladder_window(
+    probes: List[DiscoveryProbeRecord],
+    cfg: DiscoveryConfig,
+) -> Optional[List[float]]:
+    """Torque window from a real fitted slope, or None when the slope is not usable."""
+    ceiling = float(cfg.over_range_torque_pct)
+    rpms: List[float] = []
+    torques: List[float] = []
+    for row in probes:
+        try:
+            rpm_value = float(row.get("rpm"))  # type: ignore[arg-type]
+            torque_value = float(row.get("torque"))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            continue
+        if rpm_value <= 0 or torque_value <= 0 or torque_value >= ceiling:
+            continue
+        rpms.append(rpm_value)
+        torques.append(torque_value)
+    policy = rpm_step_policy(rpms, torques)
+    if policy.get("fit_method") not in WINDOW_FIT_METHODS:
+        return None
+    n_fit = policy.get("n_fit")
+    if n_fit is None or float(n_fit) < MIN_STEP_N:
+        return None
+    proposed = [
+        float(target)
+        for target in ladder_window_for_n(
+            float(n_fit),
+            end_torque=float(cfg.surface_torque_ref),
+            squeeze_base=float(cfg.squeeze_boundary_base),
+        )
+    ]
+    # Do not move the ladder above a torque this fit cannot reach at rpm_max.
+    # Otherwise a very thin, strongly shear-thinning sample abandons 20% for a
+    # window the spindle can never enter.
+    fit = fit_n_probe(rpms, torques)
+    n_reach = float(fit["n_probe"])
+    k_coeff = float(fit["k_coeff"])
+    if n_reach <= 0.05 or k_coeff <= 0 or not proposed:
+        return None
+    torque_at_max = k_coeff * (float(cfg.rpm_max) ** n_reach)
+    if torque_at_max + float(cfg.ladder_tolerance_pct) < float(proposed[0]):
+        return None
+    return proposed
+
+
+def _advance_ladder_window(
+    targets: List[float],
+    probes: List[DiscoveryProbeRecord],
+    revisions: int,
+    probes_at_slide: Optional[int],
+    cfg: DiscoveryConfig,
+) -> Tuple[List[float], int, Optional[int], bool]:
+    """Slide the six-rung window at most twice.
+
+    The first slide happens as soon as a real slope snaps to a different window.
+    Two probes later, one correction is allowed. A proposal that matches the
+    current window does not consume the first revision. After the correction,
+    or after that second look leaves the window unchanged, the window is fixed.
+    """
+    if revisions >= 2:
+        return targets, revisions, probes_at_slide, False
+    final_chance = (
+        revisions == 1
+        and probes_at_slide is not None
+        and len(probes) - int(probes_at_slide) >= 2
+    )
+    if revisions == 1 and not final_chance:
+        return targets, revisions, probes_at_slide, False
+    proposed = _proposed_ladder_window(probes, cfg)
+    current = [float(target) for target in targets]
+    if proposed is None or proposed == current:
+        if final_chance:
+            return current, 2, probes_at_slide, False
+        return current, revisions, probes_at_slide, False
+    return proposed, revisions + 1, len(probes), True
 
 
 def _hello_probe_rpms(cfg: DiscoveryConfig) -> List[float]:
@@ -667,9 +754,18 @@ def discover_rpm_stage2(
     window_failed = False
     failure_reason: Optional[str] = None
     unreachable_targets: Dict[float, str] = {}
+    targets: List[float] = [float(t) for t in cfg.ladder_targets]
+    window_revisions = 0
+    probes_at_slide: Optional[int] = None
+
+    def _window_bounds() -> Tuple[float, float]:
+        if not targets:
+            return (_SCREENING_LO, _SCREENING_HI)
+        return (float(targets[0]), float(targets[-1]))
 
     def _remember_edge(rpm_value: float, torque_value: float) -> None:
-        if not (_SCREENING_LO <= float(torque_value) <= _SCREENING_HI):
+        lo, hi = _window_bounds()
+        if not (lo <= float(torque_value) <= hi):
             return
         rounded = round_rpm_2dp(rpm_value)
         if any(abs(float(row["rpm"]) - rounded) < 0.015 for row in hardware_edges):
@@ -681,21 +777,33 @@ def discover_rpm_stage2(
     def _window_has_points() -> bool:
         return bool(converged) or bool(hardware_edges)
 
+    def _window_fields(*args, **kwargs):
+        fields = _ladder_fields_from_converged(*args, **kwargs)
+        fields["ladder_window_revision"] = int(window_revisions)
+        fields["ladder_window_fixed"] = window_revisions >= 2
+        return fields
+
+    def _index_after(current: float) -> int:
+        for i, item in enumerate(targets):
+            if abs(float(item) - float(current)) < 1e-6:
+                return i + 1
+        return target_index + 1
+
     # Check if hello reading already establishes hardware limits or hits a target
     if _near_rpm(hello_rpm, cfg.rpm_min):
         floor_torque = float(hello_torque)
-        for t_cand in cfg.ladder_targets:
+        for t_cand in targets:
             t_cand_f = float(t_cand)
             if t_cand_f + tol < float(hello_torque):
                 unreachable_targets[t_cand_f] = "out_of_range"
     if _near_rpm(hello_rpm, cfg.rpm_max):
         ceiling_torque = float(hello_torque)
-        for t_cand in cfg.ladder_targets:
+        for t_cand in targets:
             t_cand_f = float(t_cand)
             if t_cand_f - tol > float(hello_torque):
                 unreachable_targets[t_cand_f] = "out_of_range"
 
-    for cand_t in cfg.ladder_targets:
+    for cand_t in targets:
         cand_t_f = float(cand_t)
         if torque_in_target_window(hello_torque, cand_t_f, tolerance_pct=tol):
             converged[cand_t_f] = (round_rpm_2dp(hello_rpm), float(hello_torque))
@@ -706,20 +814,22 @@ def discover_rpm_stage2(
             reusable_hello = None
             break
 
-    for target_pct in cfg.ladder_targets:
+    target_index = 0
+    while target_index < len(targets):
+        target_pct = targets[target_index]
         target = float(target_pct)
-        if target in converged:
-            continue
-        if target in unreachable_targets:
+        if target in converged or target in unreachable_targets:
+            target_index += 1
             continue
         if floor_torque is not None and target + tol < float(floor_torque):
             unreachable_targets[target] = "out_of_range"
+            target_index += 1
             continue
         if ceiling_torque is not None and target - tol > float(ceiling_torque):
             unreachable_targets[target] = "out_of_range"
             stop_higher = True
             break
-        if target == cfg.ladder_targets[0]:
+        if window_revisions == 0 and abs(target - float(targets[0])) < 1e-6:
             rpm_seed = round_rpm_2dp(
                 initial_rpm_for_discovery(
                     eta_guess,
@@ -739,6 +849,7 @@ def discover_rpm_stage2(
 
         rpm = rpm_seed
         hit = False
+        abandon_target = False
         skipped_floor = False
         probed_rpm = rpm
         torque = None
@@ -772,9 +883,9 @@ def discover_rpm_stage2(
                         material_label=material_label,
                         from_cache=False,
                         ladder_status="failed",
-                        **_ladder_fields_from_converged(
+                        **_window_fields(
                             converged,
-                            cfg.ladder_targets,
+                            targets,
                             tolerance_pct=tol,
                             max_screening_rpms=max_screening_rpms,
                             unreachable_targets=unreachable_targets,
@@ -790,7 +901,7 @@ def discover_rpm_stage2(
                 )
 
             # Check if this reading matches any ladder target
-            for cand_t in cfg.ladder_targets:
+            for cand_t in targets:
                 cand_t_f = float(cand_t)
                 if cand_t_f not in converged and torque_in_target_window(torque, cand_t_f, tolerance_pct=tol):
                     converged[cand_t_f] = (round_rpm_2dp(rpm), float(torque))
@@ -803,14 +914,14 @@ def discover_rpm_stage2(
 
             if _near_rpm(rpm, cfg.rpm_min):
                 floor_torque = float(torque)
-                for t_cand in cfg.ladder_targets:
+                for t_cand in targets:
                     t_cand_f = float(t_cand)
                     if t_cand_f + tol < float(torque) and t_cand_f not in converged:
                         unreachable_targets[t_cand_f] = "out_of_range"
 
             if _near_rpm(rpm, cfg.rpm_max):
                 ceiling_torque = float(torque)
-                for t_cand in cfg.ladder_targets:
+                for t_cand in targets:
                     t_cand_f = float(t_cand)
                     if t_cand_f - tol > float(torque) and t_cand_f not in converged:
                         unreachable_targets[t_cand_f] = "out_of_range"
@@ -818,9 +929,32 @@ def discover_rpm_stage2(
             step_rpm, step_policy = _ladder_rpm_step(
                 probes, rpm, float(torque), target, cfg
             )
-            extra = _ladder_fields_from_converged(
+            new_targets, window_revisions, probes_at_slide, slid = _advance_ladder_window(
+                targets, probes, window_revisions, probes_at_slide, cfg
+            )
+            if slid:
+                targets = new_targets
+                last_rpm = round_rpm_2dp(rpm)
+                last_torque = float(torque)
+                for cand_t in targets:
+                    cand_t_f = float(cand_t)
+                    if cand_t_f not in converged and torque_in_target_window(
+                        torque, cand_t_f, tolerance_pct=tol
+                    ):
+                        converged[cand_t_f] = (round_rpm_2dp(rpm), float(torque))
+                        last_rpm = round_rpm_2dp(rpm)
+                        last_torque = float(torque)
+                        record["ladder_target_pct"] = cand_t_f
+                        if cand_t_f in unreachable_targets:
+                            del unreachable_targets[cand_t_f]
+                        if abs(cand_t_f - float(target)) < 1e-6:
+                            hit = True
+                        break
+                if not any(abs(float(item) - float(target)) < 1e-6 for item in targets):
+                    abandon_target = True
+            extra = _window_fields(
                 converged,
-                cfg.ladder_targets,
+                targets,
                 tolerance_pct=tol,
                 max_screening_rpms=max_screening_rpms,
                 unreachable_targets=unreachable_targets,
@@ -856,7 +990,7 @@ def discover_rpm_stage2(
                 over_range_torque_pct=cfg.over_range_torque_pct,
                 under_range_torque_pct=cfg.under_range_torque_pct,
             )
-            if range_status == "over_range" and target <= cfg.ladder_targets[0] and not _window_has_points():
+            if range_status == "over_range" and target <= targets[0] and not _window_has_points():
                 return DiscoveryResult(
                     rpm=None,
                     eta_estimate=None,
@@ -867,15 +1001,15 @@ def discover_rpm_stage2(
                     material_label=material_label,
                     from_cache=False,
                     ladder_status="failed",
-                    **_ladder_fields_from_converged(
+                    **_window_fields(
                         converged,
-                        cfg.ladder_targets,
+                        targets,
                         tolerance_pct=tol,
                         max_screening_rpms=max_screening_rpms,
                         unreachable_targets=unreachable_targets,
                     ),
                 )
-            if range_status == "under_range" and target <= cfg.ladder_targets[0] and not _window_has_points():
+            if range_status == "under_range" and target <= targets[0] and not _window_has_points():
                 return DiscoveryResult(
                     rpm=None,
                     eta_estimate=None,
@@ -886,9 +1020,9 @@ def discover_rpm_stage2(
                     material_label=material_label,
                     from_cache=False,
                     ladder_status="failed",
-                    **_ladder_fields_from_converged(
+                    **_window_fields(
                         converged,
-                        cfg.ladder_targets,
+                        targets,
                         tolerance_pct=tol,
                         max_screening_rpms=max_screening_rpms,
                         unreachable_targets=unreachable_targets,
@@ -897,15 +1031,17 @@ def discover_rpm_stage2(
 
             if _near_rpm(rpm, cfg.rpm_max) and float(torque) < float(target) - tol:
                 _remember_edge(rpm, torque)
-                if float(torque) < _SCREENING_LO and not _window_has_points():
-                    failure_reason = "Torque stays below 20% at maximum RPM"
+                lo, _hi = _window_bounds()
+                if float(torque) < lo and not _window_has_points():
+                    failure_reason = f"Torque stays below {lo:.0f}% at maximum RPM"
                     window_failed = True
                 stop_higher = True
                 break
             if _near_rpm(rpm, cfg.rpm_min) and float(torque) > float(target) + tol:
                 _remember_edge(rpm, torque)
-                if float(torque) > _SCREENING_HI and not _window_has_points():
-                    failure_reason = "Torque stays above 45% at minimum RPM"
+                _lo, hi = _window_bounds()
+                if float(torque) > hi and not _window_has_points():
+                    failure_reason = f"Torque stays above {hi:.0f}% at minimum RPM"
                     window_failed = True
                     stop_higher = True
                 else:
@@ -914,6 +1050,8 @@ def discover_rpm_stage2(
 
             if target in converged:
                 hit = True
+                break
+            if abandon_target:
                 break
 
             rpm = step_rpm
@@ -941,7 +1079,7 @@ def discover_rpm_stage2(
                     ladder_target_pct=target,
                 )
                 matched_ce = False
-                for cand_t in cfg.ladder_targets:
+                for cand_t in targets:
                     cand_t_f = float(cand_t)
                     if cand_t_f not in converged and torque_in_target_window(torque, cand_t_f, tolerance_pct=tol):
                         converged[cand_t_f] = (rpm, torque)
@@ -954,14 +1092,15 @@ def discover_rpm_stage2(
                         if cand_t_f == target:
                             hit = True
                         break
-                for t_cand in cfg.ladder_targets:
+                for t_cand in targets:
                     t_cand_f = float(t_cand)
                     if t_cand_f - tol > float(torque) and t_cand_f not in converged:
                         unreachable_targets[t_cand_f] = "out_of_range"
                 if not matched_ce and torque < float(target) - tol:
                     _remember_edge(rpm, torque)
-                    if torque < _SCREENING_LO and not _window_has_points():
-                        failure_reason = "Torque stays below 20% at maximum RPM"
+                    lo, _hi = _window_bounds()
+                    if torque < lo and not _window_has_points():
+                        failure_reason = f"Torque stays below {lo:.0f}% at maximum RPM"
                         window_failed = True
                     stop_higher = True
 
@@ -988,7 +1127,7 @@ def discover_rpm_stage2(
                     ladder_target_pct=target,
                 )
                 matched_fl = False
-                for cand_t in cfg.ladder_targets:
+                for cand_t in targets:
                     cand_t_f = float(cand_t)
                     if cand_t_f not in converged and torque_in_target_window(torque, cand_t_f, tolerance_pct=tol):
                         converged[cand_t_f] = (rpm, torque)
@@ -1001,25 +1140,35 @@ def discover_rpm_stage2(
                         if cand_t_f == target:
                             hit = True
                         break
-                for t_cand in cfg.ladder_targets:
+                for t_cand in targets:
                     t_cand_f = float(t_cand)
                     if t_cand_f + tol < float(torque) and t_cand_f not in converged:
                         unreachable_targets[t_cand_f] = "out_of_range"
                 if not matched_fl and torque > float(target) + tol:
                     _remember_edge(rpm, torque)
-                    if torque > _SCREENING_HI and not _window_has_points():
-                        failure_reason = "Torque stays above 45% at minimum RPM"
+                    _lo, hi = _window_bounds()
+                    if torque > hi and not _window_has_points():
+                        failure_reason = f"Torque stays above {hi:.0f}% at minimum RPM"
                         window_failed = True
                         stop_higher = True
                     else:
                         skipped_floor = True
 
+        if abandon_target:
+            target_index = 0
+            while target_index < len(targets):
+                pending = float(targets[target_index])
+                if pending not in converged and pending not in unreachable_targets:
+                    break
+                target_index += 1
+            continue
         if window_failed or stop_higher:
             break
         if not hit:
             if skipped_floor or (target in unreachable_targets):
+                target_index = _index_after(target)
                 continue
-            if target <= cfg.ladder_targets[0] and not _window_has_points():
+            if target <= float(targets[0]) + 1e-6 and not _window_has_points():
                 return DiscoveryResult(
                     rpm=None,
                     eta_estimate=None,
@@ -1030,18 +1179,21 @@ def discover_rpm_stage2(
                     material_label=material_label,
                     from_cache=False,
                     ladder_status="failed",
-                    **_ladder_fields_from_converged(
+                    **_window_fields(
                         converged,
-                        cfg.ladder_targets,
+                        targets,
                         tolerance_pct=tol,
                         max_screening_rpms=max_screening_rpms,
                         unreachable_targets=unreachable_targets,
                     ),
                 )
+            target_index = _index_after(target)
             continue
+        target_index = _index_after(target)
 
     if window_failed or (stop_higher and not _window_has_points()):
-        reason = failure_reason or "No RPM reached 20–45% torque"
+        lo, hi = _window_bounds()
+        reason = failure_reason or f"No RPM reached {lo:.0f}–{hi:.0f}% torque"
         return DiscoveryResult(
             rpm=None,
             eta_estimate=None,
@@ -1052,9 +1204,9 @@ def discover_rpm_stage2(
             material_label=material_label,
             from_cache=False,
             ladder_status="failed",
-            **_ladder_fields_from_converged(
+            **_window_fields(
                 converged,
-                cfg.ladder_targets,
+                targets,
                 tolerance_pct=tol,
                 max_screening_rpms=max_screening_rpms,
                 extra_rungs=hardware_edges,
@@ -1078,9 +1230,9 @@ def discover_rpm_stage2(
             n_span = span_fit["n_probe"]
             newtonian_span = is_newtonian_probe(n_span, threshold=cfg.newtonian_n_threshold)
             path_span = "newtonian" if newtonian_span else "non_newtonian"
-        span_fields = _ladder_fields_from_converged(
+        span_fields = _window_fields(
             converged,
-            cfg.ladder_targets,
+            targets,
             tolerance_pct=tol,
             max_screening_rpms=max_screening_rpms,
             extra_rungs=hardware_edges,
@@ -1101,7 +1253,9 @@ def discover_rpm_stage2(
             is_newtonian=newtonian_span,
             discovery_path=path_span,
             ladder_status="partial",
-            ladder_failure_reason=None if chosen else (failure_reason or "No RPM reached 20–45% torque"),
+            ladder_failure_reason=None if chosen else (
+                failure_reason or f"No RPM reached {_window_bounds()[0]:.0f}–{_window_bounds()[1]:.0f}% torque"
+            ),
             **span_fields,
         )
 
@@ -1116,9 +1270,9 @@ def discover_rpm_stage2(
             material_label=material_label,
             from_cache=False,
             ladder_status="failed",
-            **_ladder_fields_from_converged(
+            **_window_fields(
                 converged,
-                cfg.ladder_targets,
+                targets,
                 tolerance_pct=tol,
                 max_screening_rpms=max_screening_rpms,
                 unreachable_targets=unreachable_targets,
@@ -1146,7 +1300,7 @@ def discover_rpm_stage2(
     discovery_path: str = "newtonian" if newtonian else "non_newtonian"
 
     ladder_status: str = (
-        "complete" if len(converged) == len(cfg.ladder_targets) else "partial"
+        "complete" if len(converged) == len(targets) else "partial"
     )
 
     # Final RPM convergence toward T_top_target
@@ -1156,8 +1310,8 @@ def discover_rpm_stage2(
             initial_rpm_for_discovery(
                 eta_guess,
                 target_torque=cfg.target_torque,
-                cold_start_rpm=converged.get(float(cfg.ladder_targets[0]), (last_rpm, last_torque))[0]
-                if float(cfg.ladder_targets[0]) in converged
+                cold_start_rpm=converged.get(float(targets[0]), (last_rpm, last_torque))[0]
+                if float(targets[0]) in converged
                 else last_rpm,
                 a_cal=cfg.a_cal,
                 b_cal=cfg.b_cal,
@@ -1186,7 +1340,7 @@ def discover_rpm_stage2(
 
     # Deduplication check: if first ladder target is already converged and within final window,
     # skip the T_top convergence loop and use that RPM directly (common for newtonian samples)
-    first_target_pct = float(cfg.ladder_targets[0]) if cfg.ladder_targets else None
+    first_target_pct = float(targets[0]) if targets else None
     if first_target_pct is not None and first_target_pct in converged:
         first_converged_rpm, first_converged_torque = converged[first_target_pct]
         if _torque_in_window(first_converged_torque, final_window):
@@ -1221,9 +1375,9 @@ def discover_rpm_stage2(
                     discovery_path=discovery_path,
                     T_top_target=t_target,
                     ladder_status=ladder_status,
-                    **_ladder_fields_from_converged(
+                    **_window_fields(
                         converged,
-                        cfg.ladder_targets,
+                        targets,
                         tolerance_pct=tol,
                         max_screening_rpms=max_screening_rpms,
                         unreachable_targets=unreachable_targets,
@@ -1251,9 +1405,9 @@ def discover_rpm_stage2(
                         "is_newtonian": newtonian,
                         "T_top_target": t_target,
                         "discovery_path": discovery_path,
-                        **_ladder_fields_from_converged(
+                        **_window_fields(
                             converged,
-                            cfg.ladder_targets,
+                            targets,
                             tolerance_pct=tol,
                             max_screening_rpms=max_screening_rpms,
                             unreachable_targets=unreachable_targets,
@@ -1286,9 +1440,9 @@ def discover_rpm_stage2(
                     discovery_path=discovery_path,
                     T_top_target=t_target,
                     ladder_status=ladder_status,
-                    **_ladder_fields_from_converged(
+                    **_window_fields(
                         converged,
-                        cfg.ladder_targets,
+                        targets,
                         tolerance_pct=tol,
                         max_screening_rpms=max_screening_rpms,
                         unreachable_targets=unreachable_targets,
@@ -1346,9 +1500,9 @@ def discover_rpm_stage2(
         T_top_target=t_target,
         T_top=t_top_measured,
         ladder_status=ladder_status,
-        **_ladder_fields_from_converged(
+        **_window_fields(
             converged,
-            cfg.ladder_targets,
+            targets,
             tolerance_pct=tol,
             max_screening_rpms=max_screening_rpms,
             unreachable_targets=unreachable_targets,

@@ -357,6 +357,73 @@ class TestTorqueLadderMath(unittest.TestCase):
         self.assertAlmostEqual(t_top_target(1.0), 30.0)
         self.assertAlmostEqual(t_top_target(0.5), 50.0 * (0.6 ** 0.5), places=2)
 
+    def test_ladder_window_follows_the_descent_anchor(self):
+        from viscometry.discovery.torque_ladder import ladder_window_for_n
+
+        self.assertEqual(ladder_window_for_n(1.0), (20.0, 25.0, 30.0, 35.0, 40.0, 45.0))
+        self.assertEqual(ladder_window_for_n(0.25), (35.0, 40.0, 45.0, 50.0, 55.0, 60.0))
+        self.assertEqual(ladder_window_for_n(0.8)[0], 25.0)
+        self.assertLessEqual(ladder_window_for_n(0.0)[-1], 75.0)
+
+    def test_window_slides_once_then_locks(self):
+        from viscometry.discovery.mode import _advance_ladder_window
+
+        cfg = _default_cfg(
+            surface_torque_ref=50.0,
+            squeeze_boundary_base=0.6,
+            over_range_torque_pct=85.0,
+        )
+        targets = [20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+        # 16% at 5 RPM still clears 35% before the 200 RPM ceiling.
+        k = 16.0 / (5.0 ** 0.25)
+        probes = [
+            {"rpm": 5.0, "torque": k * (5.0 ** 0.25)},
+            {"rpm": 9.0, "torque": k * (9.0 ** 0.25)},
+        ]
+        targets, revisions, marked, slid = _advance_ladder_window(targets, probes, 0, None, cfg)
+        self.assertTrue(slid)
+        self.assertEqual(revisions, 1)
+        self.assertEqual(targets, [35.0, 40.0, 45.0, 50.0, 55.0, 60.0])
+
+        probes.append({"rpm": 20.0, "torque": k * (20.0 ** 0.25)})
+        held, revisions, marked, slid = _advance_ladder_window(targets, probes, revisions, marked, cfg)
+        self.assertFalse(slid)
+        self.assertEqual(revisions, 1)
+        self.assertEqual(held, targets)
+
+        probes.append({"rpm": 36.0, "torque": k * (36.0 ** 0.25)})
+        locked, revisions, _marked, slid = _advance_ladder_window(held, probes, revisions, marked, cfg)
+        self.assertFalse(slid)
+        self.assertEqual(revisions, 2)
+        self.assertEqual(locked, targets)
+
+    def test_flat_or_newtonian_history_does_not_move_the_default_window(self):
+        from viscometry.discovery.mode import _advance_ladder_window
+
+        cfg = _default_cfg(surface_torque_ref=50.0, squeeze_boundary_base=0.6, over_range_torque_pct=85.0)
+        targets = [20.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+        flat, revisions, _marked, slid = _advance_ladder_window(
+            targets,
+            [{"rpm": 5.0, "torque": 11.0}, {"rpm": 20.0, "torque": 11.1}],
+            0,
+            None,
+            cfg,
+        )
+        self.assertFalse(slid)
+        self.assertEqual(revisions, 0)
+        self.assertEqual(flat, targets)
+
+        same, revisions, _marked, slid = _advance_ladder_window(
+            targets,
+            [{"rpm": 5.0, "torque": 10.0}, {"rpm": 10.0, "torque": 20.0}],
+            0,
+            None,
+            cfg,
+        )
+        self.assertFalse(slid)
+        self.assertEqual(revisions, 0)
+        self.assertEqual(same, targets)
+
     def test_step_policy_stays_newtonian_until_the_speeds_span(self):
         from viscometry.discovery.torque_ladder import rpm_step_policy, suggest_rpm_for_torque_target
 
@@ -500,6 +567,10 @@ class TestDiscoverRpmStage2(unittest.TestCase):
         if result["status"] == "uncalibrated_cell":
             self.skipTest("cell 1 not calibrated")
         self.assertEqual(result["status"], "converged")
+        self.assertEqual(
+            [float(t) for t in result.get("ladder_targets") or []],
+            [20.0, 25.0, 30.0, 35.0, 40.0, 45.0],
+        )
         self.assertTrue(result.get("is_newtonian"))
         self.assertEqual(result.get("discovery_path"), "newtonian")
         self.assertIsNotNone(result.get("rpm_30"))
@@ -649,10 +720,38 @@ class TestDiscoverRpmStage2(unittest.TestCase):
             result.get("status"),
             ("ladder_failed", "ladder_window_unreachable", "probe_failed"),
         )
+        self.assertEqual(
+            [float(t) for t in result.get("ladder_targets") or []],
+            [20.0, 25.0, 30.0, 35.0, 40.0, 45.0],
+        )
         self.assertIsNotNone(result.get("rpm_20"))
         self.assertGreaterEqual(len(probe.calls), 3)
         self.assertGreater(probe.calls[2][2], probe.calls[1][2] * 2.5)
         self.assertLessEqual(probe.calls[2][2], probe.calls[1][2] * 4.0 + 0.05)
+
+    def test_reachable_shear_thinning_slides_the_window(self):
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        probe = PowerLawFakeProbe(k=16.0 / (5.0 ** 0.25), n=0.25)
+        cfg = _default_cfg(
+            discovery_stage2_enabled=True,
+            hello_probe_rpm=5.0,
+            ladder_max_iterations_per_target=6,
+            min_power_law_r_squared=0.5,
+        )
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            result = discover_rpm_stage2(1, probe, config=cfg, max_screening_rpms=6)
+        self.assertNotIn(
+            result.get("status"),
+            ("ladder_failed", "ladder_window_unreachable", "probe_failed"),
+        )
+        self.assertEqual(
+            [float(t) for t in result.get("ladder_targets") or []],
+            [35.0, 40.0, 45.0, 50.0, 55.0, 60.0],
+        )
+        self.assertTrue(result.get("ladder_window_fixed"))
+        self.assertIsNotNone(result.get("rpm_35"))
 
 
 class TestSampleWindowStop(unittest.TestCase):

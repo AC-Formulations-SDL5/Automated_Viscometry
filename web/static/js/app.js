@@ -1290,8 +1290,41 @@ class ViscometryDashboard {
         return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 0.015;
     }
 
+    _ladderTargetsFromEntry(entry) {
+        if (Array.isArray(entry?.ladder_targets) && entry.ladder_targets.length) {
+            return entry.ladder_targets
+                .map((target) => Number(target))
+                .filter((target) => Number.isFinite(target));
+        }
+        const rungs = Array.isArray(entry?.screening_rungs) ? entry.screening_rungs : [];
+        const fromRungs = rungs
+            .map((row) => Number(row?.target_pct))
+            .filter((target) => Number.isFinite(target));
+        return fromRungs.length ? fromRungs : null;
+    }
+
+    _screeningWindowNote(entry) {
+        const targets = this._ladderTargetsFromEntry(entry);
+        if (!targets || !targets.length) {
+            return "";
+        }
+        const lo = targets[0];
+        const hi = targets[targets.length - 1];
+        const phase = String(entry?.screening_phase || "");
+        const fixed = entry?.ladder_window_fixed === true
+            || (entry?.ladder_window_fixed == null && phase && phase !== "probing");
+        const revision = Number(entry?.ladder_window_revision || 0);
+        let state = "default";
+        if (fixed) {
+            state = "fixed";
+        } else if (revision > 0) {
+            state = "adjusted — one correction left";
+        }
+        return `<p class="screening-window-note">Torque window ${lo.toFixed(0)}–${hi.toFixed(0)}% · ${state}</p>`;
+    }
+
     _discoveryLadderRungs(entry) {
-        const targets = [30, 40, 50, 60, 70];
+        const targets = this._ladderTargetsFromEntry(entry) || [30, 40, 50, 60, 70];
         const probes = Array.isArray(entry?.probes) ? entry.probes : [];
         return targets.map((target) => {
             let rpm = entry?.[`rpm_${target}`];
@@ -1364,6 +1397,7 @@ class ViscometryDashboard {
                     <h3>Torque ladder</h3>
                     ${path}
                 </div>
+                ${this._screeningWindowNote(entry)}
                 <div class="discovery-ladder-discovered">
                     <span class="discovery-ladder-discovered-kicker">Discovered RPM</span>
                     ${nProbeHtml}
@@ -2726,7 +2760,7 @@ class ViscometryDashboard {
         if (!entry) {
             return "";
         }
-        const ladderRows = [30, 40, 50, 60, 70].map((target) => {
+        const ladderRows = (this._ladderTargetsFromEntry(entry) || [30, 40, 50, 60, 70]).map((target) => {
             const rpm = entry[`rpm_${target}`];
             if (rpm == null) {
                 return "";
@@ -2782,7 +2816,8 @@ class ViscometryDashboard {
         if (Array.isArray(entry.screening_rungs) && entry.screening_rungs.length) {
             return entry.screening_rungs.map((row) => ({ ...row }));
         }
-        return [20, 25, 30, 35, 40, 45].map((target) => {
+        const fallback = this._ladderTargetsFromEntry(entry) || [20, 25, 30, 35, 40, 45];
+        return fallback.map((target) => {
             const rpm = entry[`rpm_${target}`];
             const torque = entry[`torque_${target}`];
             return {
@@ -2824,6 +2859,7 @@ class ViscometryDashboard {
         const cellLabel = entry?.cell_id != null ? `Cell ${entry.cell_id}` : "Cell";
         return `
             <div class="screening-live-cell">${this._escapeHtml(cellLabel)}</div>
+            ${this._screeningWindowNote(entry)}
             <table class="screening-rung-table">
                 <thead><tr><th>Torque target</th><th>Discovered RPM</th><th>Measured torque</th><th>Status</th></tr></thead>
                 <tbody>${rows}</tbody>
@@ -2906,8 +2942,12 @@ class ViscometryDashboard {
             return;
         }
         const entry = this._activeScreeningEntry();
+        const windowTargets = this._ladderTargetsFromEntry(entry);
+        const windowText = windowTargets && windowTargets.length
+            ? `${Number(windowTargets[0]).toFixed(0)}–${Number(windowTargets[windowTargets.length - 1]).toFixed(0)}%`
+            : "20–45%";
         const reason = entry?.ladder_failure_reason
-            || (entry?.status === "ladder_window_unreachable" ? "No RPM reached 20–45% torque" : "");
+            || (entry?.status === "ladder_window_unreachable" ? `No RPM reached ${windowText} torque` : "");
         const failed = !this.experimentCustomMode
             && Boolean(reason)
             && !(Array.isArray(entry?.screening_rpms) && entry.screening_rpms.length);
