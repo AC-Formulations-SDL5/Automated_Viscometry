@@ -1,0 +1,15 @@
+# Dynamic Analysis - Mode: CUSTOM (PARTIAL RESULTS)
+# Experiment Name: 0.1%_carbopol980
+# Test RPMs (global fallback): ['0.80']
+"# Per-cell RPM overrides: {1: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15], 2: [150.0, 160.0, 180.0, 190.0, 200.0], 7: [150.0, 160.0, 170.0, 180.0, 190.0, 200.0]}"
+# Timestamp: 20261203_150616
+"# Cell numbering: Row 1 = cells 1-6, Row 2 = cells 7-12, Row 3 = cells 13-18"
+# Completed cells: [13]
+# Feedback Control: ENABLED
+"# Feedback R2 Thresholds: Drag = 0.975, CV = 0.975, Slope = 0.975, Confidence = 0.8"
+"# Confidence Weights: 2nd-Deriv(Drag/CV/Slope) = 0.2/0.2/0.2, R2(Drag/CV/Slope) = 0.2/0.2/0.2"
+# WARNING: Experiment was terminated early - these are partial results
+# Characterization mode: on
+
+# Cell termination methods: {13: 'user_stop'}
+row,cell,Cell_Label,Z_Height_mm,RPM,Elapsed_Time_s,Torque_%,Rotational_Drag,Hit_Detected
