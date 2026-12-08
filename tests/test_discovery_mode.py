@@ -883,6 +883,39 @@ class TestScreeningSelection(unittest.TestCase):
             for rpm, torque in pairs
         ]
 
+    def test_cap_1_from_multiple_rungs_returns_single_midspan_speed(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        rungs = self._rungs([
+            (1.0, 20.0),
+            (1.6, 25.0),
+            (2.5, 30.0),
+            (4.0, 35.0),
+            (6.3, 40.0),
+            (10.0, 45.0),
+        ])
+        chosen = select_screening_rpms(rungs, max_rpms=1)
+        self.assertEqual(len(chosen), 1)
+        # Geometric midpoint of [1, 10] is ~3.16; nearest landed is 2.5 or 4.0.
+        self.assertIn(chosen[0], (2.5, 4.0))
+
+    def test_cap_1_from_single_rung(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        chosen = select_screening_rpms(self._rungs([(7.3, 30.0)]), max_rpms=1)
+        self.assertEqual(chosen, [7.3])
+
+    def test_pick_logspaced_count_one_avoids_divide_by_zero(self):
+        from viscometry.discovery.torque_ladder import _pick_logspaced
+
+        self.assertEqual(_pick_logspaced([], 1), [])
+        self.assertEqual(_pick_logspaced([5.0], 1), [5.0])
+        # Equal log distance to mid → lower RPM wins on the secondary key.
+        self.assertEqual(_pick_logspaced([1.0, 10.0], 1), [1.0])
+        mid = _pick_logspaced([1.0, 2.5, 4.0, 10.0], 1)
+        self.assertEqual(len(mid), 1)
+        self.assertIn(mid[0], (2.5, 4.0))
+
     def test_cap_4_from_six_keeps_the_ends(self):
         from viscometry.discovery.torque_ladder import select_screening_rpms
 

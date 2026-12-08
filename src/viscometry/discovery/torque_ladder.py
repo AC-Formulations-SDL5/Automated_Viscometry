@@ -313,8 +313,20 @@ def ladder_target_field_names() -> List[Tuple[str, str]]:
 
 
 def _pick_logspaced(rpms: Sequence[float], count: int) -> List[float]:
-    """Pick ``count`` speeds spaced in log RPM, always keeping both ends."""
+    """Pick ``count`` speeds spaced in log RPM, always keeping both ends.
+
+    ``count <= 0`` returns []. ``count == 1`` returns the speed closest to the
+    geometric midpoint of the span (safe for Max speeds = 1).
+    """
     ordered = sorted(float(r) for r in rpms if float(r) > 0)
+    if count <= 0 or not ordered:
+        return []
+    if count == 1:
+        if len(ordered) == 1:
+            return ordered
+        log_mid = 0.5 * (math.log(ordered[0]) + math.log(ordered[-1]))
+        best = min(ordered, key=lambda r: (abs(math.log(r) - log_mid), r))
+        return [best]
     if len(ordered) <= count:
         return ordered
     logs = [math.log(r) for r in ordered]
@@ -400,6 +412,9 @@ def select_screening_rpms(
     n_probe = float(fit["n_probe"])
     selected = list(rpms)
     slots = cap
+    if slots <= 1:
+        # Cap already handled above when len(rpms) >= cap; keep single-speed safe.
+        return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(rpms, 1)]
     logs = [
         math.log(rpms[0]) + (math.log(rpms[-1]) - math.log(rpms[0])) * (i / (slots - 1))
         for i in range(slots)
