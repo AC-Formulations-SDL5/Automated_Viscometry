@@ -1,0 +1,43 @@
+# Dynamic Analysis - Mode: RECALIBRATION (PARTIAL RESULTS)
+# Experiment Name: recalibration_20261209_103724
+# Test RPMs (global fallback): ['1.00']
+# Timestamp: 20261209_103724
+"# Cell numbering: Row 1 = cells 1-6, Row 2 = cells 7-12, Row 3 = cells 13-18"
+"# Completed cells: [1, 2]"
+# Feedback Control: ENABLED
+"# Feedback R2 Thresholds: Drag = 0.975, CV = 0.975, Slope = 0.975, Confidence = 0.8"
+"# Confidence Weights: 2nd-Deriv(Drag/CV/Slope) = 0.2/0.2/0.2, R2(Drag/CV/Slope) = 0.2/0.2/0.2"
+# WARNING: Experiment was terminated early - these are partial results
+# Characterization mode: off
+
+"# Cell termination methods: {1: 'vote_hit', 2: 'user_stop'}"
+row,cell,Cell_Label,Z_Height_mm,RPM,Elapsed_Time_s,Torque_%,Rotational_Drag,Hit_Detected
+1,1,,-65.500,1.00,3.01,0.010,0.010000,False
+1,1,,-65.620,1.00,3.01,0.000,0.000000,False
+1,1,,-65.640,1.00,3.01,0.030,0.030000,False
+1,1,,-65.660,1.00,3.01,0.010,0.010000,False
+1,1,,-65.780,1.00,3.01,0.020,0.020000,False
+1,1,,-65.800,1.00,3.00,0.050,0.050000,False
+1,1,,-65.820,1.00,3.01,0.000,0.000000,False
+1,1,,-65.940,1.00,3.01,3.380,3.380000,False
+1,1,,-65.960,1.00,3.01,4.130,4.130000,False
+1,1,,-65.980,1.00,3.01,3.370,3.370000,False
+1,1,,-66.000,1.00,3.01,2.340,2.340000,False
+1,1,,-66.020,1.00,3.01,1.210,1.210000,False
+1,1,,-66.040,1.00,3.01,1.090,1.090000,False
+1,1,,-66.060,1.00,3.01,3.210,3.210000,False
+1,1,,-66.080,1.00,3.01,8.630,8.630000,True
+1,2,,-65.500,1.00,3.01,0.020,0.020000,False
+1,2,,-65.520,1.00,3.01,0.040,0.040000,False
+1,2,,-65.540,1.00,3.00,0.000,0.000000,False
+1,2,,-65.640,1.00,3.01,0.060,0.060000,False
+1,2,,-65.660,1.00,3.01,0.110,0.110000,False
+1,2,,-65.680,1.00,3.00,0.070,0.070000,False
+1,2,,-65.720,1.00,3.01,0.160,0.160000,False
+1,2,,-65.740,1.00,3.01,0.830,0.830000,False
+1,2,,-65.760,1.00,3.01,0.970,0.970000,False
+1,2,,-65.780,1.00,3.01,1.540,1.540000,False
+1,2,,-65.800,1.00,3.01,1.970,1.970000,False
+1,2,,-65.820,1.00,3.01,2.680,2.680000,False
+1,2,,-65.840,1.00,3.01,1.470,1.470000,False
+1,2,,-65.860,1.00,3.01,1.250,1.250000,False
