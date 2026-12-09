@@ -1,5 +1,1762 @@
 [
   {
+    "id": "exp-1796841239962",
+    "created_at": 1796845165751,
+    "measurement_count": 120,
+    "cells": [
+      7
+    ],
+    "rpms": [
+      2.21,
+      4.06,
+      6.63,
+      11.48,
+      19.87,
+      34.41
+    ],
+    "settings": {
+      "experiment_name": "19%",
+      "testing_mode": "custom",
+      "selected_rows": [
+        2
+      ],
+      "selected_cells": [
+        7
+      ],
+      "lids_on_cells": [],
+      "test_rpms": [
+        0.8
+      ],
+      "cell_rpm_map": {},
+      "cell_content_map": {},
+      "z_step_size": -0.02,
+      "measurement_duration": 70,
+      "sample_interval": 5,
+      "dwell_seconds": 2,
+      "inter_rpm_pause": 2,
+      "feedback_control_enabled": true,
+      "smart_early_exit_enabled": true,
+      "fail_safe_enabled": false,
+      "smart_cv_threshold": 0.005,
+      "smart_window_size": 3,
+      "min_data_points_for_trend": 8,
+      "r2_drag_min": 0.975,
+      "r2_cv_min": 0.975,
+      "r2_slope_min": 0.975,
+      "hit_point_confidence_threshold": 0.8,
+      "weight_2nd_deriv_drag": 0.2,
+      "weight_2nd_deriv_cv": 0.2,
+      "weight_2nd_deriv_slope": 0.2,
+      "weight_r2_drag": 0.2,
+      "weight_r2_cv": 0.2,
+      "weight_r2_slope": 0.2,
+      "baseline_n_calibration": 10,
+      "baseline_z_threshold": 5,
+      "torque_break_threshold": 100,
+      "calibration_mode": false,
+      "recalibrate_individual_cells": false,
+      "recalibration_cells": {},
+      "recalibration_ignore_max_z_travel": false,
+      "low_torque_liquid_contact_skip_enabled": false,
+      "low_torque_liquid_contact_threshold_pct": 10,
+      "viscosity_prediction_mode": "on",
+      "predicted_viscosity_enabled": true,
+      "characterization_mode": "on",
+      "characterization_enabled": true,
+      "save_all_sample_data": false,
+      "z_start_offset_mm": 0.4,
+      "discovery_mode_enabled": true,
+      "discovery_eta_guess_map": {},
+      "discovery_probe_duration_s": 60,
+      "discovery_duck_torque_pct": 80,
+      "discovery_duck_recovery_enabled": true,
+      "discovery_duck_recovery_target_pct": 10,
+      "discovery_duck_recovery_timeout_s": 90,
+      "discovery_duck_recovery_plateau_rate": 0.1,
+      "discovery_handoff_pause_s": 10,
+      "discovery_proceed_with_run": true,
+      "screening_enabled": true,
+      "max_screening_rpms": 6
+    },
+    "latestPerZ": [
+      {
+        "timestamp": 1796841788.088176,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 20.36,
+        "rotational_drag": 9.212669683257918,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841822.222246,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 22.86,
+        "rotational_drag": 5.630541871921182,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841841.2922862,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 25.43,
+        "rotational_drag": 3.8355957767722475,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841860.3613727,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 29.9,
+        "rotational_drag": 2.6045296167247383,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841889.4407535,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 35.76,
+        "rotational_drag": 1.7996980372420732,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841928.5315235,
+        "cell_id": 7,
+        "height": -65.52,
+        "torque_percent": 42.76,
+        "rotational_drag": 1.2426620168555653,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796841954.9744432,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 19.74,
+        "rotational_drag": 8.93212669683258,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842014.0366557,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 22,
+        "rotational_drag": 5.418719211822661,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842033.1304653,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 24.69,
+        "rotational_drag": 3.723981900452489,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842052.2153516,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 28.88,
+        "rotational_drag": 2.5156794425087106,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842071.3010402,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 34.61,
+        "rotational_drag": 1.7418218419728233,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842105.3556666,
+        "cell_id": 7,
+        "height": -65.54,
+        "torque_percent": 41.84,
+        "rotational_drag": 1.2159256030223775,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842141.7084508,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 19.25,
+        "rotational_drag": 8.710407239819004,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842165.8496299,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 21.54,
+        "rotational_drag": 5.305418719211823,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842184.9380565,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 24.06,
+        "rotational_drag": 3.6289592760180995,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842204.0227654,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 28.28,
+        "rotational_drag": 2.4634146341463414,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842233.1366923,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 33.88,
+        "rotational_drag": 1.7050830397584298,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842262.2347608,
+        "cell_id": 7,
+        "height": -65.56,
+        "torque_percent": 41.23,
+        "rotational_drag": 1.1981981981981982,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842293.625207,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 18.81,
+        "rotational_drag": 8.51131221719457,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842322.7330942,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 21.03,
+        "rotational_drag": 5.179802955665026,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842341.8153815,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 23.6,
+        "rotational_drag": 3.5595776772247363,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842360.9053044,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 27.59,
+        "rotational_drag": 2.403310104529617,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842379.999461,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 33.55,
+        "rotational_drag": 1.6884750880724708,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842419.1351264,
+        "cell_id": 7,
+        "height": -65.58,
+        "torque_percent": 40.26,
+        "rotational_drag": 1.1700087183958152,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842445.56613,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 18.64,
+        "rotational_drag": 8.434389140271493,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842464.6512415,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 20.56,
+        "rotational_drag": 5.0640394088669956,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842483.742816,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 22.97,
+        "rotational_drag": 3.4645550527903466,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842502.82742,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 26.82,
+        "rotational_drag": 2.336236933797909,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842521.9134388,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 32.63,
+        "rotational_drag": 1.642174131857071,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842561.0325177,
+        "cell_id": 7,
+        "height": -65.6,
+        "torque_percent": 39.53,
+        "rotational_drag": 1.1487939552455684,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842582.4019535,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 18.3,
+        "rotational_drag": 8.28054298642534,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842601.4743757,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 20.21,
+        "rotational_drag": 4.977832512315271,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842625.5960343,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 22.54,
+        "rotational_drag": 3.3996983408748114,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842644.680852,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 26.4,
+        "rotational_drag": 2.2996515679442506,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842663.7672682,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 31.81,
+        "rotational_drag": 1.6009058882737794,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842687.891622,
+        "cell_id": 7,
+        "height": -65.62,
+        "torque_percent": 39.55,
+        "rotational_drag": 1.1493751816332463,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842714.3353379,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 18.19,
+        "rotational_drag": 8.230769230769232,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842743.4332714,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 20.28,
+        "rotational_drag": 4.9950738916256165,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842762.5099516,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 22.62,
+        "rotational_drag": 3.4117647058823533,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842781.5942934,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 26.28,
+        "rotational_drag": 2.289198606271777,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842800.671172,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 31.75,
+        "rotational_drag": 1.5978862606945143,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842824.8149724,
+        "cell_id": 7,
+        "height": -65.64,
+        "torque_percent": 39.36,
+        "rotational_drag": 1.1438535309503053,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842846.1851082,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 17.92,
+        "rotational_drag": 8.108597285067875,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842875.2819545,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 19.95,
+        "rotational_drag": 4.913793103448276,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842894.367172,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 22.19,
+        "rotational_drag": 3.3469079939668176,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842913.4480693,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 25.98,
+        "rotational_drag": 2.2630662020905925,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842932.5373166,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 31.43,
+        "rotational_drag": 1.5817815802717663,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842956.6792722,
+        "cell_id": 7,
+        "height": -65.66,
+        "torque_percent": 38.97,
+        "rotational_drag": 1.1325196163905842,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842978.053639,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 17.73,
+        "rotational_drag": 8.02262443438914,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796842997.14431,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 19.63,
+        "rotational_drag": 4.834975369458128,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843016.2226696,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 21.86,
+        "rotational_drag": 3.2971342383107087,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843035.307955,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 25.46,
+        "rotational_drag": 2.2177700348432055,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843054.396823,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 31.09,
+        "rotational_drag": 1.5646703573225968,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843083.4916599,
+        "cell_id": 7,
+        "height": -65.68,
+        "torque_percent": 38.31,
+        "rotational_drag": 1.1133391455972104,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843104.887669,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 17.39,
+        "rotational_drag": 7.868778280542987,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843134.0028777,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 19.3,
+        "rotational_drag": 4.753694581280789,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843153.098059,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 21.48,
+        "rotational_drag": 3.239819004524887,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843172.1892388,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 25.06,
+        "rotational_drag": 2.1829268292682924,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843191.2854664,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 30.57,
+        "rotational_drag": 1.5385002516356316,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843220.3969195,
+        "cell_id": 7,
+        "height": -65.7,
+        "torque_percent": 37.82,
+        "rotational_drag": 1.0990990990990992,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843241.8080268,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 17.24,
+        "rotational_drag": 7.800904977375565,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843260.9131963,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 18.98,
+        "rotational_drag": 4.674876847290641,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843280.0077066,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 21.12,
+        "rotational_drag": 3.1855203619909505,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843299.0996952,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 24.64,
+        "rotational_drag": 2.1463414634146343,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843318.1815608,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 30.16,
+        "rotational_drag": 1.517866129843986,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843342.3076577,
+        "cell_id": 7,
+        "height": -65.72,
+        "torque_percent": 37.52,
+        "rotational_drag": 1.0903807032839292,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843363.6828628,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 16.84,
+        "rotational_drag": 7.619909502262444,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843387.819736,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 18.87,
+        "rotational_drag": 4.647783251231528,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843406.8892212,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 20.88,
+        "rotational_drag": 3.1493212669683257,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843425.956213,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 24.51,
+        "rotational_drag": 2.1350174216027877,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843445.0257604,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 29.66,
+        "rotational_drag": 1.4927025666834424,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843464.0978005,
+        "cell_id": 7,
+        "height": -65.74,
+        "torque_percent": 37.38,
+        "rotational_drag": 1.0863121185701832,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843485.4671237,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 16.77,
+        "rotational_drag": 7.588235294117647,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843504.5373933,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 18.71,
+        "rotational_drag": 4.608374384236454,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843523.6037152,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 20.73,
+        "rotational_drag": 3.1266968325791855,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843542.6750674,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 24.26,
+        "rotational_drag": 2.1132404181184667,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843561.7441883,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 29.61,
+        "rotational_drag": 1.490186210367388,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843585.886702,
+        "cell_id": 7,
+        "height": -65.76,
+        "torque_percent": 37.02,
+        "rotational_drag": 1.0758500435919793,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843607.2572145,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 16.44,
+        "rotational_drag": 7.438914027149322,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843631.381652,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 18.51,
+        "rotational_drag": 4.559113300492612,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843650.449982,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 20.56,
+        "rotational_drag": 3.1010558069381595,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843669.5188758,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 24.11,
+        "rotational_drag": 2.1001742160278742,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843688.5900216,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 29.23,
+        "rotational_drag": 1.4710619023653748,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843712.712981,
+        "cell_id": 7,
+        "height": -65.78,
+        "torque_percent": 36.75,
+        "rotational_drag": 1.0680034873583262,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843739.1570122,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 16.55,
+        "rotational_drag": 7.48868778280543,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843758.225688,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 18.22,
+        "rotational_drag": 4.487684729064039,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843777.295,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 20.28,
+        "rotational_drag": 3.058823529411765,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843796.3634317,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 23.79,
+        "rotational_drag": 2.072299651567944,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843815.4302187,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 29.13,
+        "rotational_drag": 1.466029189733266,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843844.5139136,
+        "cell_id": 7,
+        "height": -65.8,
+        "torque_percent": 36.37,
+        "rotational_drag": 1.056960185992444,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843865.8828404,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 16.21,
+        "rotational_drag": 7.334841628959277,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843884.950554,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 18.02,
+        "rotational_drag": 4.4384236453201975,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843904.0218253,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 20.1,
+        "rotational_drag": 3.0316742081447967,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843923.092324,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 23.53,
+        "rotational_drag": 2.049651567944251,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843942.1600554,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 28.82,
+        "rotational_drag": 1.4504277805737291,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843961.2301826,
+        "cell_id": 7,
+        "height": -65.82,
+        "torque_percent": 36.5,
+        "rotational_drag": 1.0607381575123511,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796843982.6007917,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 16.12,
+        "rotational_drag": 7.294117647058824,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844001.6670163,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 18.06,
+        "rotational_drag": 4.448275862068965,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844020.7779796,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 20,
+        "rotational_drag": 3.0165912518853695,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844039.8586895,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 23.6,
+        "rotational_drag": 2.0557491289198606,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844058.9286141,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 28.74,
+        "rotational_drag": 1.4464016104680422,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844077.9992921,
+        "cell_id": 7,
+        "height": -65.84,
+        "torque_percent": 36.42,
+        "rotational_drag": 1.0584132519616392,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844099.3692262,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 16.09,
+        "rotational_drag": 7.280542986425339,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844128.448273,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 17.88,
+        "rotational_drag": 4.403940886699508,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844147.5184145,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 19.98,
+        "rotational_drag": 3.013574660633484,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844166.5866804,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 23.5,
+        "rotational_drag": 2.047038327526132,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844185.6558924,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 28.7,
+        "rotational_drag": 1.4443885254151987,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844204.7423282,
+        "cell_id": 7,
+        "height": -65.86,
+        "torque_percent": 36.45,
+        "rotational_drag": 1.0592850915431562,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844226.1104505,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 16,
+        "rotational_drag": 7.239819004524887,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844245.1822839,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 17.74,
+        "rotational_drag": 4.369458128078818,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844264.2508903,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 19.88,
+        "rotational_drag": 2.9984917043740573,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844283.3339117,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 23.34,
+        "rotational_drag": 2.033101045296167,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844302.4098952,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 28.85,
+        "rotational_drag": 1.451937594363362,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844326.5431478,
+        "cell_id": 7,
+        "height": -65.88,
+        "torque_percent": 36.31,
+        "rotational_drag": 1.0552165068294102,
+        "rpm": 34.41,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844397.969543,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 16.52,
+        "rotational_drag": 7.475113122171946,
+        "rpm": 2.21,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844472.0123134,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 20.41,
+        "rotational_drag": 5.027093596059114,
+        "rpm": 4.06,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844546.0514321,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 21.48,
+        "rotational_drag": 3.239819004524887,
+        "rpm": 6.63,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844590.0628557,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 23.65,
+        "rotational_drag": 2.0601045296167246,
+        "rpm": 11.48,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844659.1990695,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 28.98,
+        "rotational_drag": 1.458480120785103,
+        "rpm": 19.87,
+        "is_final_save": true
+      },
+      {
+        "timestamp": 1796844733.2400484,
+        "cell_id": 7,
+        "height": -65.9,
+        "torque_percent": 35.82,
+        "rotational_drag": 1.0409764603312992,
+        "rpm": 34.41,
+        "is_final_save": true
+      }
+    ],
+    "cellDurations": {
+      "7": 2945151.872396469
+    },
+    "runStartTsSec": 1796841239.9628253,
+    "runEndTsSec": 1796844733.2400484,
+    "csv": "cell_id,cell_label,pathway,regime,n_stress,se_eff_n_stress,n_stress_ci_low,n_stress_ci_high,K_stress,se_log_K_stress,K_stress_ci_low,K_stress_ci_high,R2_stress,pathway_ambiguous,stress_fit_stage,n_idx,K_Pas_n,R2_amplitude\n7,,,undetermined,,,,,,,,,,False,,,,\n\ntimestamp,cell_id,height_mm,torque_percent,rotational_drag,rpm,cell_termination_method\n2026-12-09T18:43:08Z,7,-65.52,20.36,9.212669683257918,2.21,vote_hit\n2026-12-09T18:43:42Z,7,-65.52,22.86,5.630541871921182,4.06,vote_hit\n2026-12-09T18:44:01Z,7,-65.52,25.43,3.8355957767722475,6.63,vote_hit\n2026-12-09T18:44:20Z,7,-65.52,29.9,2.6045296167247383,11.48,vote_hit\n2026-12-09T18:44:49Z,7,-65.52,35.76,1.7996980372420732,19.87,vote_hit\n2026-12-09T18:45:28Z,7,-65.52,42.76,1.2426620168555653,34.41,vote_hit\n2026-12-09T18:45:54Z,7,-65.54,19.74,8.93212669683258,2.21,vote_hit\n2026-12-09T18:46:54Z,7,-65.54,22.0,5.418719211822661,4.06,vote_hit\n2026-12-09T18:47:13Z,7,-65.54,24.69,3.723981900452489,6.63,vote_hit\n2026-12-09T18:47:32Z,7,-65.54,28.88,2.5156794425087106,11.48,vote_hit\n2026-12-09T18:47:51Z,7,-65.54,34.61,1.7418218419728233,19.87,vote_hit\n2026-12-09T18:48:25Z,7,-65.54,41.84,1.2159256030223775,34.41,vote_hit\n2026-12-09T18:49:01Z,7,-65.56,19.25,8.710407239819004,2.21,vote_hit\n2026-12-09T18:49:25Z,7,-65.56,21.54,5.305418719211823,4.06,vote_hit\n2026-12-09T18:49:44Z,7,-65.56,24.06,3.6289592760180995,6.63,vote_hit\n2026-12-09T18:50:04Z,7,-65.56,28.28,2.4634146341463414,11.48,vote_hit\n2026-12-09T18:50:33Z,7,-65.56,33.88,1.7050830397584298,19.87,vote_hit\n2026-12-09T18:51:02Z,7,-65.56,41.23,1.1981981981981982,34.41,vote_hit\n2026-12-09T18:51:33Z,7,-65.58,18.81,8.51131221719457,2.21,vote_hit\n2026-12-09T18:52:02Z,7,-65.58,21.03,5.179802955665026,4.06,vote_hit\n2026-12-09T18:52:21Z,7,-65.58,23.6,3.5595776772247363,6.63,vote_hit\n2026-12-09T18:52:40Z,7,-65.58,27.59,2.403310104529617,11.48,vote_hit\n2026-12-09T18:52:59Z,7,-65.58,33.55,1.6884750880724708,19.87,vote_hit\n2026-12-09T18:53:39Z,7,-65.58,40.26,1.1700087183958152,34.41,vote_hit\n2026-12-09T18:54:05Z,7,-65.6,18.64,8.434389140271493,2.21,vote_hit\n2026-12-09T18:54:24Z,7,-65.6,20.56,5.0640394088669956,4.06,vote_hit\n2026-12-09T18:54:43Z,7,-65.6,22.97,3.4645550527903466,6.63,vote_hit\n2026-12-09T18:55:02Z,7,-65.6,26.82,2.336236933797909,11.48,vote_hit\n2026-12-09T18:55:21Z,7,-65.6,32.63,1.642174131857071,19.87,vote_hit\n2026-12-09T18:56:01Z,7,-65.6,39.53,1.1487939552455684,34.41,vote_hit\n2026-12-09T18:56:22Z,7,-65.62,18.3,8.28054298642534,2.21,vote_hit\n2026-12-09T18:56:41Z,7,-65.62,20.21,4.977832512315271,4.06,vote_hit\n2026-12-09T18:57:05Z,7,-65.62,22.54,3.3996983408748114,6.63,vote_hit\n2026-12-09T18:57:24Z,7,-65.62,26.4,2.2996515679442506,11.48,vote_hit\n2026-12-09T18:57:43Z,7,-65.62,31.81,1.6009058882737794,19.87,vote_hit\n2026-12-09T18:58:07Z,7,-65.62,39.55,1.1493751816332463,34.41,vote_hit\n2026-12-09T18:58:34Z,7,-65.64,18.19,8.230769230769232,2.21,vote_hit\n2026-12-09T18:59:03Z,7,-65.64,20.28,4.9950738916256165,4.06,vote_hit\n2026-12-09T18:59:22Z,7,-65.64,22.62,3.4117647058823533,6.63,vote_hit\n2026-12-09T18:59:41Z,7,-65.64,26.28,2.289198606271777,11.48,vote_hit\n2026-12-09T19:00:00Z,7,-65.64,31.75,1.5978862606945143,19.87,vote_hit\n2026-12-09T19:00:24Z,7,-65.64,39.36,1.1438535309503053,34.41,vote_hit\n2026-12-09T19:00:46Z,7,-65.66,17.92,8.108597285067875,2.21,vote_hit\n2026-12-09T19:01:15Z,7,-65.66,19.95,4.913793103448276,4.06,vote_hit\n2026-12-09T19:01:34Z,7,-65.66,22.19,3.3469079939668176,6.63,vote_hit\n2026-12-09T19:01:53Z,7,-65.66,25.98,2.2630662020905925,11.48,vote_hit\n2026-12-09T19:02:12Z,7,-65.66,31.43,1.5817815802717663,19.87,vote_hit\n2026-12-09T19:02:36Z,7,-65.66,38.97,1.1325196163905842,34.41,vote_hit\n2026-12-09T19:02:58Z,7,-65.68,17.73,8.02262443438914,2.21,vote_hit\n2026-12-09T19:03:17Z,7,-65.68,19.63,4.834975369458128,4.06,vote_hit\n2026-12-09T19:03:36Z,7,-65.68,21.86,3.2971342383107087,6.63,vote_hit\n2026-12-09T19:03:55Z,7,-65.68,25.46,2.2177700348432055,11.48,vote_hit\n2026-12-09T19:04:14Z,7,-65.68,31.09,1.5646703573225968,19.87,vote_hit\n2026-12-09T19:04:43Z,7,-65.68,38.31,1.1133391455972104,34.41,vote_hit\n2026-12-09T19:05:04Z,7,-65.7,17.39,7.868778280542987,2.21,vote_hit\n2026-12-09T19:05:34Z,7,-65.7,19.3,4.753694581280789,4.06,vote_hit\n2026-12-09T19:05:53Z,7,-65.7,21.48,3.239819004524887,6.63,vote_hit\n2026-12-09T19:06:12Z,7,-65.7,25.06,2.1829268292682924,11.48,vote_hit\n2026-12-09T19:06:31Z,7,-65.7,30.57,1.5385002516356316,19.87,vote_hit\n2026-12-09T19:07:00Z,7,-65.7,37.82,1.0990990990990992,34.41,vote_hit\n2026-12-09T19:07:21Z,7,-65.72,17.24,7.800904977375565,2.21,vote_hit\n2026-12-09T19:07:40Z,7,-65.72,18.98,4.674876847290641,4.06,vote_hit\n2026-12-09T19:08:00Z,7,-65.72,21.12,3.1855203619909505,6.63,vote_hit\n2026-12-09T19:08:19Z,7,-65.72,24.64,2.1463414634146343,11.48,vote_hit\n2026-12-09T19:08:38Z,7,-65.72,30.16,1.517866129843986,19.87,vote_hit\n2026-12-09T19:09:02Z,7,-65.72,37.52,1.0903807032839292,34.41,vote_hit\n2026-12-09T19:09:23Z,7,-65.74,16.84,7.619909502262444,2.21,vote_hit\n2026-12-09T19:09:47Z,7,-65.74,18.87,4.647783251231528,4.06,vote_hit\n2026-12-09T19:10:06Z,7,-65.74,20.88,3.1493212669683257,6.63,vote_hit\n2026-12-09T19:10:25Z,7,-65.74,24.51,2.1350174216027877,11.48,vote_hit\n2026-12-09T19:10:45Z,7,-65.74,29.66,1.4927025666834424,19.87,vote_hit\n2026-12-09T19:11:04Z,7,-65.74,37.38,1.0863121185701832,34.41,vote_hit\n2026-12-09T19:11:25Z,7,-65.76,16.77,7.588235294117647,2.21,vote_hit\n2026-12-09T19:11:44Z,7,-65.76,18.71,4.608374384236454,4.06,vote_hit\n2026-12-09T19:12:03Z,7,-65.76,20.73,3.1266968325791855,6.63,vote_hit\n2026-12-09T19:12:22Z,7,-65.76,24.26,2.1132404181184667,11.48,vote_hit\n2026-12-09T19:12:41Z,7,-65.76,29.61,1.490186210367388,19.87,vote_hit\n2026-12-09T19:13:05Z,7,-65.76,37.02,1.0758500435919793,34.41,vote_hit\n2026-12-09T19:13:27Z,7,-65.78,16.44,7.438914027149322,2.21,vote_hit\n2026-12-09T19:13:51Z,7,-65.78,18.51,4.559113300492612,4.06,vote_hit\n2026-12-09T19:14:10Z,7,-65.78,20.56,3.1010558069381595,6.63,vote_hit\n2026-12-09T19:14:29Z,7,-65.78,24.11,2.1001742160278742,11.48,vote_hit\n2026-12-09T19:14:48Z,7,-65.78,29.23,1.4710619023653748,19.87,vote_hit\n2026-12-09T19:15:12Z,7,-65.78,36.75,1.0680034873583262,34.41,vote_hit\n2026-12-09T19:15:39Z,7,-65.8,16.55,7.48868778280543,2.21,vote_hit\n2026-12-09T19:15:58Z,7,-65.8,18.22,4.487684729064039,4.06,vote_hit\n2026-12-09T19:16:17Z,7,-65.8,20.28,3.058823529411765,6.63,vote_hit\n2026-12-09T19:16:36Z,7,-65.8,23.79,2.072299651567944,11.48,vote_hit\n2026-12-09T19:16:55Z,7,-65.8,29.13,1.466029189733266,19.87,vote_hit\n2026-12-09T19:17:24Z,7,-65.8,36.37,1.056960185992444,34.41,vote_hit\n2026-12-09T19:17:45Z,7,-65.82,16.21,7.334841628959277,2.21,vote_hit\n2026-12-09T19:18:04Z,7,-65.82,18.02,4.4384236453201975,4.06,vote_hit\n2026-12-09T19:18:24Z,7,-65.82,20.1,3.0316742081447967,6.63,vote_hit\n2026-12-09T19:18:43Z,7,-65.82,23.53,2.049651567944251,11.48,vote_hit\n2026-12-09T19:19:02Z,7,-65.82,28.82,1.4504277805737291,19.87,vote_hit\n2026-12-09T19:19:21Z,7,-65.82,36.5,1.0607381575123511,34.41,vote_hit\n2026-12-09T19:19:42Z,7,-65.84,16.12,7.294117647058824,2.21,vote_hit\n2026-12-09T19:20:01Z,7,-65.84,18.06,4.448275862068965,4.06,vote_hit\n2026-12-09T19:20:20Z,7,-65.84,20.0,3.0165912518853695,6.63,vote_hit\n2026-12-09T19:20:39Z,7,-65.84,23.6,2.0557491289198606,11.48,vote_hit\n2026-12-09T19:20:58Z,7,-65.84,28.74,1.4464016104680422,19.87,vote_hit\n2026-12-09T19:21:17Z,7,-65.84,36.42,1.0584132519616392,34.41,vote_hit\n2026-12-09T19:21:39Z,7,-65.86,16.09,7.280542986425339,2.21,vote_hit\n2026-12-09T19:22:08Z,7,-65.86,17.88,4.403940886699508,4.06,vote_hit\n2026-12-09T19:22:27Z,7,-65.86,19.98,3.013574660633484,6.63,vote_hit\n2026-12-09T19:22:46Z,7,-65.86,23.5,2.047038327526132,11.48,vote_hit\n2026-12-09T19:23:05Z,7,-65.86,28.7,1.4443885254151987,19.87,vote_hit\n2026-12-09T19:23:24Z,7,-65.86,36.45,1.0592850915431562,34.41,vote_hit\n2026-12-09T19:23:46Z,7,-65.88,16.0,7.239819004524887,2.21,vote_hit\n2026-12-09T19:24:05Z,7,-65.88,17.74,4.369458128078818,4.06,vote_hit\n2026-12-09T19:24:24Z,7,-65.88,19.88,2.9984917043740573,6.63,vote_hit\n2026-12-09T19:24:43Z,7,-65.88,23.34,2.033101045296167,11.48,vote_hit\n2026-12-09T19:25:02Z,7,-65.88,28.85,1.451937594363362,19.87,vote_hit\n2026-12-09T19:25:26Z,7,-65.88,36.31,1.0552165068294102,34.41,vote_hit\n2026-12-09T19:26:37Z,7,-65.9,16.52,7.475113122171946,2.21,vote_hit\n2026-12-09T19:27:52Z,7,-65.9,20.41,5.027093596059114,4.06,vote_hit\n2026-12-09T19:29:06Z,7,-65.9,21.48,3.239819004524887,6.63,vote_hit\n2026-12-09T19:29:50Z,7,-65.9,23.65,2.0601045296167246,11.48,vote_hit\n2026-12-09T19:30:59Z,7,-65.9,28.98,1.458480120785103,19.87,vote_hit\n2026-12-09T19:32:13Z,7,-65.9,35.82,1.0409764603312992,34.41,vote_hit",
+    "cell_termination_reasons": {
+      "7": "vote_hit"
+    },
+    "cell_partial_flags": {
+      "7": false
+    },
+    "viscosity_prediction_mode": "on",
+    "predicted_viscosity": {},
+    "characterization": {
+      "7": {
+        "11.48": {
+          "A": -0.2368622896573759,
+          "B": 2.7609209710294387,
+          "R2": 0.7438517017927617,
+          "cell_id": 7,
+          "drag_hit": 2.0601045296167246,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Invalid amplitude A from drag fit",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            2.0601045296167246,
+            2.033101045296167,
+            2.047038327526132,
+            2.0557491289198606,
+            2.049651567944251,
+            2.072299651567944,
+            2.1001742160278742,
+            2.1132404181184667,
+            2.1350174216027877,
+            2.1463414634146343,
+            2.1829268292682924,
+            2.2177700348432055,
+            2.2630662020905925,
+            2.289198606271777,
+            2.2996515679442506,
+            2.336236933797909,
+            2.403310104529617,
+            2.4634146341463414,
+            2.5156794425087106,
+            2.6045296167247383
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 11.48,
+          "success": false,
+          "tau_Pa_hit": 46.96522833755961,
+          "torque_pct_hit": 23.65,
+          "viscosity_kcp": null
+        },
+        "19.87": {
+          "A": -0.14974665192826486,
+          "B": 1.8998628896296907,
+          "R2": 0.7370896275432506,
+          "cell_id": 7,
+          "drag_hit": 1.458480120785103,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Invalid amplitude A from drag fit",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            1.458480120785103,
+            1.451937594363362,
+            1.4443885254151987,
+            1.4464016104680422,
+            1.4504277805737291,
+            1.466029189733266,
+            1.4710619023653748,
+            1.490186210367388,
+            1.4927025666834424,
+            1.517866129843986,
+            1.5385002516356316,
+            1.5646703573225968,
+            1.5817815802717663,
+            1.5978862606945143,
+            1.6009058882737794,
+            1.642174131857071,
+            1.6884750880724708,
+            1.7050830397584298,
+            1.7418218419728233,
+            1.7996980372420732
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 19.87,
+          "success": false,
+          "tau_Pa_hit": 57.549780855073045,
+          "torque_pct_hit": 28.98,
+          "viscosity_kcp": null
+        },
+        "2.21": {
+          "A": -0.8272041157261055,
+          "B": 9.834753961432742,
+          "R2": 0.7694597739798738,
+          "cell_id": 7,
+          "drag_hit": 7.475113122171946,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Invalid amplitude A from drag fit",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            7.475113122171946,
+            7.239819004524887,
+            7.280542986425339,
+            7.294117647058824,
+            7.334841628959277,
+            7.48868778280543,
+            7.438914027149322,
+            7.588235294117647,
+            7.619909502262444,
+            7.800904977375565,
+            7.868778280542987,
+            8.02262443438914,
+            8.108597285067875,
+            8.230769230769232,
+            8.28054298642534,
+            8.434389140271493,
+            8.51131221719457,
+            8.710407239819004,
+            8.93212669683258,
+            9.212669683257918
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 2.21,
+          "success": false,
+          "tau_Pa_hit": 32.806155270041636,
+          "torque_pct_hit": 16.52,
+          "viscosity_kcp": null
+        },
+        "34.41": {
+          "A": -0.08308437745376027,
+          "B": 1.303236504004073,
+          "R2": 0.76932694545534,
+          "cell_id": 7,
+          "drag_hit": 1.0409764603312992,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Invalid amplitude A from drag fit",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            1.0409764603312992,
+            1.0552165068294102,
+            1.0592850915431562,
+            1.0584132519616392,
+            1.0607381575123511,
+            1.056960185992444,
+            1.0680034873583262,
+            1.0758500435919793,
+            1.0863121185701832,
+            1.0903807032839292,
+            1.0990990990990992,
+            1.1133391455972104,
+            1.1325196163905842,
+            1.1438535309503053,
+            1.1493751816332463,
+            1.1487939552455684,
+            1.1700087183958152,
+            1.1981981981981982,
+            1.2159256030223775,
+            1.2426620168555653
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 34.41,
+          "success": false,
+          "tau_Pa_hit": 71.13295894509028,
+          "torque_pct_hit": 35.82,
+          "viscosity_kcp": null
+        },
+        "4.06": {
+          "A": -0.4173797807417938,
+          "B": 5.791126546392081,
+          "R2": 0.5239911741760268,
+          "cell_id": 7,
+          "drag_hit": 5.027093596059114,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Fit R\u00b2 below threshold (0.70)",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            5.027093596059114,
+            4.369458128078818,
+            4.403940886699508,
+            4.448275862068965,
+            4.4384236453201975,
+            4.487684729064039,
+            4.559113300492612,
+            4.608374384236454,
+            4.647783251231528,
+            4.674876847290641,
+            4.753694581280789,
+            4.834975369458128,
+            4.913793103448276,
+            4.9950738916256165,
+            4.977832512315271,
+            5.0640394088669956,
+            5.179802955665026,
+            5.305418719211823,
+            5.418719211822661,
+            5.630541871921182
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 4.06,
+          "success": false,
+          "tau_Pa_hit": 40.531091347551445,
+          "torque_pct_hit": 20.41,
+          "viscosity_kcp": null
+        },
+        "6.63": {
+          "A": -0.3225315837329341,
+          "B": 4.028824396519654,
+          "R2": 0.6528944802972607,
+          "cell_id": 7,
+          "drag_hit": 3.239819004524887,
+          "drag_model": "app_v6_hyperbola",
+          "error": "Fit R\u00b2 below threshold (0.70)",
+          "fit_curve_drag": [],
+          "fit_curve_z": [],
+          "hc": 0.2774,
+          "n_points_used": 20,
+          "pretrim_drag": [
+            3.239819004524887,
+            2.9984917043740573,
+            3.013574660633484,
+            3.0165912518853695,
+            3.0316742081447967,
+            3.058823529411765,
+            3.1010558069381595,
+            3.1266968325791855,
+            3.1493212669683257,
+            3.1855203619909505,
+            3.239819004524887,
+            3.2971342383107087,
+            3.3469079939668176,
+            3.4117647058823533,
+            3.3996983408748114,
+            3.4645550527903466,
+            3.5595776772247363,
+            3.6289592760180995,
+            3.723981900452489,
+            3.8355957767722475
+          ],
+          "pretrim_z": [
+            -65.9,
+            -65.88,
+            -65.86,
+            -65.84,
+            -65.82,
+            -65.8,
+            -65.78,
+            -65.76,
+            -65.74,
+            -65.72,
+            -65.7,
+            -65.68,
+            -65.66,
+            -65.64,
+            -65.62,
+            -65.6,
+            -65.58,
+            -65.56,
+            -65.54,
+            -65.52
+          ],
+          "rpm": 6.63,
+          "success": false,
+          "tau_Pa_hit": 42.655945230054144,
+          "torque_pct_hit": 21.48,
+          "viscosity_kcp": null
+        },
+        "__summary__": {
+          "A_per_rpm": [],
+          "K_Pas_n": null,
+          "K_stress": null,
+          "K_stress_ci_high": null,
+          "K_stress_ci_low": null,
+          "R2_amplitude": null,
+          "R2_powerlaw": null,
+          "R2_stress": null,
+          "cell_id": 7,
+          "cov_logK_n": null,
+          "error": "No valid RPM sweeps passed quality gate",
+          "is_partial": false,
+          "mode": null,
+          "mu_app_cP": null,
+          "n": null,
+          "n_idx": null,
+          "n_pts_stress": null,
+          "n_stress": null,
+          "n_stress_ci_high": null,
+          "n_stress_ci_low": null,
+          "pathway": null,
+          "pathway_ambiguous": false,
+          "provisional": false,
+          "regime": "undetermined",
+          "se_eff_n_stress": null,
+          "se_log_K_stress": null,
+          "se_n_stress": null,
+          "stress_fit_stage": null,
+          "success": false,
+          "viscosity_kcp": null
+        }
+      }
+    },
+    "run_type": "discovery",
+    "discovery_results": {
+      "7": {
+        "cell_id": 7,
+        "rpm": 2.21,
+        "eta_estimate": null,
+        "status": "converged",
+        "iterations": 11,
+        "probes": [
+          {
+            "rpm": 5,
+            "torque": 47.474545454545456,
+            "eta_est": 9393.595162406671,
+            "z_mm": -65.52,
+            "ladder_target_pct": 45
+          },
+          {
+            "rpm": 5,
+            "torque": 38.565,
+            "eta_est": 7629.804910237286,
+            "z_mm": -65.52,
+            "ladder_target_pct": 40
+          },
+          {
+            "rpm": 2.59,
+            "torque": 27.735,
+            "eta_est": 10594.9498545262,
+            "z_mm": -65.52,
+            "ladder_target_pct": 30
+          },
+          {
+            "rpm": 2.21,
+            "torque": 25.650000000000002,
+            "eta_est": 11483.792123210718,
+            "z_mm": -65.52,
+            "ladder_target_pct": 25
+          },
+          {
+            "rpm": 3.6,
+            "torque": 32.425714285714285,
+            "eta_est": 8910.768433303121,
+            "z_mm": -65.52,
+            "ladder_target_pct": 35
+          },
+          {
+            "rpm": 4.06,
+            "torque": 33.77,
+            "eta_est": 8228.366429099502,
+            "z_mm": -65.52,
+            "ladder_target_pct": 35
+          },
+          {
+            "rpm": 7.69,
+            "torque": 41.592727272727274,
+            "eta_est": 5349.266113460346,
+            "z_mm": -65.52,
+            "ladder_target_pct": 50
+          },
+          {
+            "rpm": 11.48,
+            "torque": 42.55222222222222,
+            "eta_est": 3665.1429308829656,
+            "z_mm": -65.52,
+            "ladder_target_pct": 50
+          },
+          {
+            "rpm": 18.61,
+            "torque": 45.50636363636364,
+            "eta_est": 2417.3214061911617,
+            "z_mm": -65.52,
+            "ladder_target_pct": 50
+          },
+          {
+            "rpm": 26.69,
+            "torque": 47.2475,
+            "eta_est": 1749.6845109635879,
+            "z_mm": -65.52,
+            "ladder_target_pct": 50
+          },
+          {
+            "rpm": 34.41,
+            "torque": 48.14818181818182,
+            "eta_est": 1382.824561704025,
+            "z_mm": -65.52,
+            "ladder_target_pct": 50
+          }
+        ],
+        "target_z_mm": -65.52,
+        "material_label": null,
+        "n_probe": 0.21091733410288896,
+        "is_newtonian": true,
+        "power_law_r2": 0.6120887934132542,
+        "discovery_path": "newtonian",
+        "rpm_25": 2.21,
+        "rpm_30": 2.59,
+        "rpm_35": 4.06,
+        "rpm_40": 5,
+        "rpm_45": 5,
+        "rpm_50": 34.41,
+        "torque_25": 25.650000000000002,
+        "torque_30": 27.735,
+        "torque_35": 33.77,
+        "torque_40": 38.565,
+        "torque_45": 47.474545454545456,
+        "torque_50": 48.14818181818182,
+        "ladder_targets": [
+          25,
+          30,
+          35,
+          40,
+          45,
+          50
+        ],
+        "ladder_window_revision": 2,
+        "ladder_window_fixed": true,
+        "screening_rpms": [
+          2.21,
+          4.06,
+          6.63,
+          11.48,
+          19.87,
+          34.41
+        ],
+        "screening_rungs": [
+          {
+            "target_pct": 25,
+            "rpm": 2.21,
+            "torque": 25.650000000000002,
+            "status": "on_target"
+          },
+          {
+            "target_pct": 30,
+            "rpm": 2.59,
+            "torque": 27.735,
+            "status": "on_target"
+          },
+          {
+            "target_pct": 35,
+            "rpm": 4.06,
+            "torque": 33.77,
+            "status": "on_target"
+          },
+          {
+            "target_pct": 40,
+            "rpm": 5,
+            "torque": 38.565,
+            "status": "on_target"
+          },
+          {
+            "target_pct": 45,
+            "rpm": 5,
+            "torque": 47.474545454545456,
+            "status": "on_target"
+          },
+          {
+            "target_pct": 50,
+            "rpm": 34.41,
+            "torque": 48.14818181818182,
+            "status": "on_target"
+          }
+        ],
+        "screening_phase": "measuring",
+        "T_top_target": 44.89296166508477,
+        "T_top": 25.650000000000002,
+        "T_bottom": null,
+        "Z_bottom_mm": null,
+        "S": null,
+        "landing_ok": null,
+        "landing_status": "na",
+        "ladder_status": "complete"
+      }
+    },
+    "csv_filename": "C:\\Users\\accel\\OneDrive\\Documents\\GitHub\\visc_automated_workflow_V3\\results\\runs\\2026-12-09\\dynamic_analysis_19_custom_20261209_133401.csv"
+  },
+  {
     "id": "exp-1796837688090",
     "created_at": 1796840942215,
     "measurement_count": 114,
