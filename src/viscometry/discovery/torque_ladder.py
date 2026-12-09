@@ -33,6 +33,10 @@ LADDER_WINDOW_LO: float = 20.0
 LADDER_WINDOW_HI: float = 75.0
 # Window slides use these fits. A flat exploratory step is not a slope.
 WINDOW_FIT_METHODS = ("power_law", "capped_early_or_poor_fit")
+# Snap a log-ideal to a landed RPM when they are within this relative factor.
+SCREENING_SNAP_RATIO: float = 1.15
+# Below this rpm_hi/rpm_lo span, do not invent fills — return landed only.
+MIN_SCREENING_FILL_SPAN: float = 1.2
 
 
 def torque_window_for_target(
@@ -360,6 +364,82 @@ def clamp_max_screening_rpms(value: object, *, default: int = DEFAULT_MAX_SCREEN
     return max(1, min(MAX_SCREENING_RPMS_LIMIT, n))
 
 
+def _logspaced_ideals(rpm_lo: float, rpm_hi: float, count: int) -> List[float]:
+    """``count`` geometric speeds from ``rpm_lo`` to ``rpm_hi`` (inclusive)."""
+    if count <= 0:
+        return []
+    lo = float(rpm_lo)
+    hi = float(rpm_hi)
+    if lo <= 0 or hi <= 0:
+        return []
+    if count == 1:
+        return [lo]
+    if hi <= lo:
+        return [lo]
+    log_lo = math.log(lo)
+    log_hi = math.log(hi)
+    return [
+        math.exp(log_lo + (log_hi - log_lo) * (i / (count - 1)))
+        for i in range(count)
+    ]
+
+
+def _snap_ideals_to_landed(
+    ideals: Sequence[float],
+    landed_rpms: Sequence[float],
+    *,
+    snap_ratio: float = SCREENING_SNAP_RATIO,
+) -> List[float]:
+    """Replace each ideal with a nearby unused landed RPM when within ``snap_ratio``."""
+    unused = [float(r) for r in landed_rpms if float(r) > 0]
+    ratio_cap = max(1.0, float(snap_ratio))
+    chosen: List[float] = []
+    for ideal_raw in ideals:
+        ideal = float(ideal_raw)
+        if ideal <= 0:
+            continue
+        best: Optional[float] = None
+        best_ratio = float("inf")
+        for candidate in unused:
+            ratio = max(candidate, ideal) / min(candidate, ideal)
+            if ratio < best_ratio:
+                best_ratio = ratio
+                best = candidate
+        if best is not None and best_ratio <= ratio_cap:
+            chosen.append(best)
+            unused.remove(best)
+        else:
+            chosen.append(ideal)
+    return chosen
+
+
+def _screening_torque_gate_trusted(
+    rpms: Sequence[float],
+    torques: Sequence[float],
+    fit: Dict[str, float],
+) -> bool:
+    """Whether a power-law prediction is safe enough to drop out-of-window fills."""
+    if len(rpms) < 2 or len(torques) < 2:
+        return False
+    n_probe = float(fit.get("n_probe", 0.0))
+    k_coeff = float(fit.get("k_coeff", 0.0))
+    if n_probe < MIN_STEP_N or k_coeff <= 0:
+        return False
+    t_min = min(float(t) for t in torques)
+    t_max = max(float(t) for t in torques)
+    if t_min <= 0 or (t_max / t_min) < MIN_TORQUE_SPAN_FOR_N:
+        return False
+    # Non-monotonic / inverted ends make predictions unreliable.
+    if float(torques[-1]) + 1e-9 < float(torques[0]):
+        return False
+    if (
+        len(rpms) >= CONFIDENT_N_MIN_POINTS
+        and float(fit.get("r_squared", 0.0)) < CONFIDENT_N_R_SQUARED
+    ):
+        return False
+    return True
+
+
 def select_screening_rpms(
     rungs: Sequence[Dict[str, object]],
     *,
@@ -372,9 +452,12 @@ def select_screening_rpms(
     """Choose scan speeds from ladder rungs that landed on target.
 
     When the cap is at most the number of landed rungs, speeds are log-spaced
-    and both ends are kept. When the cap is larger, extra speeds are filled
-    from the ladder fit between the slowest and fastest landed speeds. This
-    does not request additional probes.
+    and both ends are kept. When the cap is larger, the span between the
+    slowest and fastest landed speeds is filled with log-spaced ideals, each
+    snapped to a nearby measured RPM when close enough. A power-law torque
+    gate may drop synthetic fills only when the fit is trusted; a flat or
+    inverted ladder still keeps the geometric grid. This does not request
+    additional probes.
     """
     from viscometry.discovery.rpm_calibration import clamp_hardware_rpm, round_rpm_2dp
 
@@ -404,34 +487,43 @@ def select_screening_rpms(
     torques = [torque for _rpm, torque in ordered]
     if len(rpms) >= cap:
         return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(rpms, cap)]
-    if cap == len(rpms) or rpms[-1] <= rpms[0]:
+    if cap <= 1:
+        return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(rpms, 1)]
+    if len(rpms) == 1 or rpms[-1] <= rpms[0]:
+        return [round_rpm_2dp(rpm) for rpm in rpms]
+    span_ratio = float(rpms[-1]) / float(rpms[0])
+    if span_ratio < MIN_SCREENING_FILL_SPAN:
         return [round_rpm_2dp(rpm) for rpm in rpms]
 
-    fit = fit_n_probe(rpms, torques)
-    k_coeff = float(fit["k_coeff"])
-    n_probe = float(fit["n_probe"])
-    selected = list(rpms)
-    slots = cap
-    if slots <= 1:
-        # Cap already handled above when len(rpms) >= cap; keep single-speed safe.
-        return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(rpms, 1)]
-    logs = [
-        math.log(rpms[0]) + (math.log(rpms[-1]) - math.log(rpms[0])) * (i / (slots - 1))
-        for i in range(slots)
+    ideals_raw = _logspaced_ideals(rpms[0], rpms[-1], cap)
+    ideals = [
+        round_rpm_2dp(clamp_hardware_rpm(ideal, rpm_min=rpm_min, rpm_max=rpm_max))
+        for ideal in ideals_raw
     ]
-    for log_rpm in logs:
-        if len(selected) >= cap:
-            break
-        rpm = round_rpm_2dp(clamp_hardware_rpm(math.exp(log_rpm), rpm_min=rpm_min, rpm_max=rpm_max))
-        if any(abs(rpm - have) < 0.005 for have in selected):
-            continue
-        if n_probe <= 0.05 or k_coeff <= 0:
-            continue
-        predicted = k_coeff * (rpm ** n_probe)
-        if predicted < float(torque_lo) - 1e-6 or predicted > float(torque_hi) + 1e-6:
-            continue
-        selected.append(rpm)
-    selected = sorted(set(round_rpm_2dp(rpm) for rpm in selected))
+    selected = _snap_ideals_to_landed(ideals, rpms)
+    selected = sorted({round_rpm_2dp(rpm) for rpm in selected if float(rpm) > 0})
+
+    fit = fit_n_probe(rpms, torques)
+    if _screening_torque_gate_trusted(rpms, torques, fit):
+        k_coeff = float(fit["k_coeff"])
+        n_probe = float(fit["n_probe"])
+        landed_set = {round_rpm_2dp(rpm) for rpm in rpms}
+        lo = float(torque_lo)
+        hi = float(torque_hi)
+        gated: List[float] = []
+        for rpm in selected:
+            rounded = round_rpm_2dp(rpm)
+            if rounded in landed_set:
+                gated.append(rounded)
+                continue
+            predicted = k_coeff * (float(rounded) ** n_probe)
+            if lo - 1e-6 <= predicted <= hi + 1e-6:
+                gated.append(rounded)
+        selected = gated
+
+    # Endpoints from the landed span must survive gating / rounding.
+    ends = {round_rpm_2dp(rpms[0]), round_rpm_2dp(rpms[-1])}
+    selected = sorted(set(selected) | ends)
     if len(selected) > cap:
         return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(selected, cap)]
-    return selected
+    return [round_rpm_2dp(rpm) for rpm in selected]
