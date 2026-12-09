@@ -933,7 +933,7 @@ class TestScreeningSelection(unittest.TestCase):
         self.assertEqual(chosen[-1], 10.0)
         self.assertEqual(chosen, sorted(chosen))
 
-    def test_cap_10_fills_from_the_fit_without_new_probes(self):
+    def test_cap_10_fills_logspaced_without_new_probes(self):
         from viscometry.discovery.torque_ladder import select_screening_rpms
 
         rungs = self._rungs([
@@ -952,6 +952,75 @@ class TestScreeningSelection(unittest.TestCase):
         for rpm in chosen:
             self.assertGreaterEqual(rpm, 2.0)
             self.assertLessEqual(rpm, 4.5)
+
+    def test_incomplete_ladder_snaps_instead_of_clumping(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        rungs = [
+            {"target_pct": 35.0, "rpm": 71.23, "torque": 37.2, "status": "on_target"},
+            {"target_pct": 40.0, "rpm": 113.16, "torque": 41.8, "status": "on_target"},
+            {"target_pct": 45.0, "rpm": 200.0, "torque": 46.9, "status": "on_target"},
+            {"target_pct": 50.0, "rpm": 173.5, "torque": 49.0, "status": "on_target"},
+            {"target_pct": 55.0, "rpm": None, "torque": None, "status": "out_of_range"},
+            {"target_pct": 60.0, "rpm": None, "torque": None, "status": "out_of_range"},
+        ]
+        chosen = select_screening_rpms(rungs, max_rpms=6, torque_lo=35.0, torque_hi=60.0)
+        self.assertEqual(chosen[0], 71.23)
+        self.assertEqual(chosen[-1], 200.0)
+        self.assertEqual(len(chosen), 6)
+        self.assertIn(113.16, chosen)
+        self.assertNotIn(107.65, chosen)
+        # No pair closer than ~15% after snap-to-landed.
+        for left, right in zip(chosen, chosen[1:]):
+            self.assertGreaterEqual(right / left, 1.12)
+
+    def test_two_point_ladder_fills_geometrically(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        chosen = select_screening_rpms(
+            self._rungs([(71.23, 37.2), (200.0, 46.9)]),
+            max_rpms=6,
+            torque_lo=35.0,
+            torque_hi=60.0,
+        )
+        self.assertEqual(chosen[0], 71.23)
+        self.assertEqual(chosen[-1], 200.0)
+        self.assertEqual(len(chosen), 6)
+        self.assertEqual(chosen, sorted(chosen))
+
+    def test_flat_or_inverted_ladder_still_fills(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        flat = select_screening_rpms(
+            self._rungs([(71.23, 40.0), (200.0, 40.5)]),
+            max_rpms=6,
+            torque_lo=35.0,
+            torque_hi=60.0,
+        )
+        self.assertEqual(len(flat), 6)
+        self.assertEqual(flat[0], 71.23)
+        self.assertEqual(flat[-1], 200.0)
+
+        inverted = select_screening_rpms(
+            self._rungs([(71.23, 49.0), (200.0, 46.9)]),
+            max_rpms=6,
+            torque_lo=35.0,
+            torque_hi=60.0,
+        )
+        self.assertEqual(len(inverted), 6)
+        self.assertEqual(inverted[0], 71.23)
+        self.assertEqual(inverted[-1], 200.0)
+
+    def test_tiny_span_returns_landed_only(self):
+        from viscometry.discovery.torque_ladder import select_screening_rpms
+
+        chosen = select_screening_rpms(
+            self._rungs([(100.0, 40.0), (105.0, 42.0), (110.0, 44.0)]),
+            max_rpms=6,
+            torque_lo=35.0,
+            torque_hi=60.0,
+        )
+        self.assertEqual(chosen, [100.0, 105.0, 110.0])
 
     def test_zero_rungs_returns_nothing(self):
         from viscometry.discovery.torque_ladder import select_screening_rpms
