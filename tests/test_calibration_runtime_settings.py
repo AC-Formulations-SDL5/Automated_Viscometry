@@ -33,6 +33,7 @@ def _default_runtime_payload() -> dict:
         "feedback_control_enabled": True,
         "smart_early_exit_enabled": True,
         "fail_safe_enabled": True,
+        "vote_hit_enabled": True,
         "smart_cv_threshold": 0.005,
         "smart_window_size": 3,
         "min_data_points_for_trend": 8,
@@ -189,6 +190,14 @@ class TestCalibrationRuntimeSettings(unittest.TestCase):
 
         self.assertEqual(ctrl.CHARACTERIZATION_MODE, "off")
         self.assertEqual(ctrl.VISCOSITY_PREDICTION_MODE, "on")
+
+    def test_vote_hit_enabled_syncs_from_web(self):
+        payload = _default_runtime_payload()
+        payload["vote_hit_enabled"] = False
+        self._apply(payload)
+
+        self.assertFalse(ctrl.VOTE_HIT_ENABLED)
+        self.assertFalse(run_settings.VOTE_HIT_ENABLED)
 
 
 if __name__ == "__main__":

@@ -115,6 +115,7 @@ _RUNTIME_SETTING_NAMES = (
     "SAMPLE_INTERVAL",
     "SMART_EARLY_EXIT_ENABLED",
     "FAIL_SAFE_ENABLED",
+    "VOTE_HIT_ENABLED",
     "SMART_CV_THRESHOLD",
     "SMART_WINDOW_SIZE",
     "FEEDBACK_CONTROL_ENABLED",
@@ -200,6 +201,7 @@ def apply_runtime_settings_from_web():
     rs.SAMPLE_INTERVAL = float(web_settings.get('sample_interval', rs.SAMPLE_INTERVAL))
     rs.SMART_EARLY_EXIT_ENABLED = bool(web_settings.get('smart_early_exit_enabled', rs.SMART_EARLY_EXIT_ENABLED))
     rs.FAIL_SAFE_ENABLED = bool(web_settings.get('fail_safe_enabled', rs.FAIL_SAFE_ENABLED))
+    rs.VOTE_HIT_ENABLED = bool(web_settings.get('vote_hit_enabled', rs.VOTE_HIT_ENABLED))
     rs.SMART_CV_THRESHOLD = float(web_settings.get('smart_cv_threshold', rs.SMART_CV_THRESHOLD))
     rs.SMART_WINDOW_SIZE = max(2, int(web_settings.get('smart_window_size', rs.SMART_WINDOW_SIZE)))
     rs.FEEDBACK_CONTROL_ENABLED = bool(web_settings.get('feedback_control_enabled', rs.FEEDBACK_CONTROL_ENABLED))
@@ -1958,24 +1960,25 @@ def test_cell_dynamic_z_series(
                             f"  High-confidence streak: {consecutive_high_confidence_steps}/{required_consecutive_hit_steps} "
                             f"(max confidence={z_level_max_confidence:.2f})"
                         )
-                        vote_hit = vote_stop_hit(
-                            consecutive_high_confidence_steps,
-                            last_clean_z,
-                            measured_hit_flags(metrics_data),
-                        )
-                        if vote_hit is not None:
-                            feedback_controller.hit_point_z = vote_hit
-                            print(
-                                f"  *** VOTE HIT: half of the measured speeds agreed on step "
-                                f"{consecutive_high_confidence_steps}. Hit stays the last clean height "
-                                f"Z={vote_hit:.3f} ***"
+                        if VOTE_HIT_ENABLED:
+                            vote_hit = vote_stop_hit(
+                                consecutive_high_confidence_steps,
+                                last_clean_z,
+                                measured_hit_flags(metrics_data),
                             )
-                            web_interface.update_status(
-                                f"Cell {global_cell} stopped on a speed vote — hit Z={vote_hit:.3f}"
-                            )
-                            cell_exit_reason = "vote_hit"
-                            _characterization_apply_hit_point(global_cell, vote_hit)
-                            break
+                            if vote_hit is not None:
+                                feedback_controller.hit_point_z = vote_hit
+                                print(
+                                    f"  *** VOTE HIT: half of the measured speeds agreed on step "
+                                    f"{consecutive_high_confidence_steps}. Hit stays the last clean height "
+                                    f"Z={vote_hit:.3f} ***"
+                                )
+                                web_interface.update_status(
+                                    f"Cell {global_cell} stopped on a speed vote — hit Z={vote_hit:.3f}"
+                                )
+                                cell_exit_reason = "vote_hit"
+                                _characterization_apply_hit_point(global_cell, vote_hit)
+                                break
                     else:
                         if consecutive_high_confidence_steps > 0:
                             print(
