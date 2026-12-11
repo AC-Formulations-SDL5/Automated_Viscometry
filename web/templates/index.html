@@ -477,7 +477,7 @@
                                     </label>
                                     <label class="ui-switch-row">
                                         <span class="ui-switch">
-                                            <input id="fail-safe-enabled" name="fail_safe_enabled" type="checkbox" checked>
+                                            <input id="fail-safe-enabled" name="fail_safe_enabled" type="checkbox">
                                             <span class="ui-switch-track" aria-hidden="true"></span>
                                         </span>
                                         <span class="ui-switch-label">Fail-Safe Termination (75% Confidence Threshold)</span>
@@ -493,14 +493,14 @@
                                 <div class="run-settings-toggles-col run-settings-toggles-col-right">
                                     <label class="ui-switch-row">
                                         <span class="ui-switch">
-                                            <input id="low-torque-liquid-contact-skip-enabled" name="low_torque_liquid_contact_skip_enabled" type="checkbox" checked>
+                                            <input id="low-torque-liquid-contact-skip-enabled" name="low_torque_liquid_contact_skip_enabled" type="checkbox">
                                             <span class="ui-switch-track" aria-hidden="true"></span>
                                         </span>
                                         <span class="ui-switch-label">Skip Z-levels until liquid contact </span>
                                     </label>
-                                    <label id="viscosity-prediction-toggle-row" class="ui-switch-row viscosity-prediction-toggle-row" data-mode="off">
+                                    <label id="viscosity-prediction-toggle-row" class="ui-switch-row viscosity-prediction-toggle-row" data-mode="on">
                                         <span class="ui-switch">
-                                            <input id="viscosity-prediction-enabled" name="viscosity_prediction_enabled" type="checkbox">
+                                            <input id="viscosity-prediction-enabled" name="viscosity_prediction_enabled" type="checkbox" checked>
                                             <span class="ui-switch-track" aria-hidden="true"></span>
                                         </span>
                                         <span class="ui-switch-label">Enable characterization</span>
@@ -520,7 +520,7 @@
                             </div>
                             <label>
                                 <span>First-sample torque floor (%)</span>
-                                <input id="low-torque-liquid-contact-threshold-pct" name="low_torque_liquid_contact_threshold_pct" type="number" step="0.1" min="0" max="100" value="25" title="Z-levels are skipped when the first torque sample at elapsed ≥ Sample interval (s) is below this value. Earlier samples are ignored for this gate. Skipped rows use torque label &lt;x% and SKIPPED metrics.">
+                                <input id="low-torque-liquid-contact-threshold-pct" name="low_torque_liquid_contact_threshold_pct" type="number" step="0.1" min="0" max="100" value="10" title="Z-levels are skipped when the first torque sample at elapsed ≥ Sample interval (s) is below this value. Earlier samples are ignored for this gate. Skipped rows use torque label &lt;x% and SKIPPED metrics.">
                             </label>
                             <div class="run-settings-row run-settings-advanced-params-row">
                             <details id="smart-exit-params-details" class="feedback-params-section">
@@ -972,7 +972,7 @@
                                             </label>
                                             <label class="ui-switch-row">
                                                 <span class="ui-switch">
-                                                    <input id="discovery-fail-safe-enabled" name="fail_safe_enabled" type="checkbox" checked>
+                                                    <input id="discovery-fail-safe-enabled" name="fail_safe_enabled" type="checkbox">
                                                     <span class="ui-switch-track" aria-hidden="true"></span>
                                                 </span>
                                                 <span class="ui-switch-label">Fail-Safe Termination</span>
@@ -993,9 +993,9 @@
                                             </label>
                                         </div>
                                         <div class="run-settings-toggles-col run-settings-toggles-col-right">
-                                            <label id="discovery-viscosity-prediction-toggle-row" class="ui-switch-row viscosity-prediction-toggle-row" data-mode="off">
+                                            <label id="discovery-viscosity-prediction-toggle-row" class="ui-switch-row viscosity-prediction-toggle-row" data-mode="on">
                                                 <span class="ui-switch">
-                                                    <input id="discovery-viscosity-prediction-enabled" name="viscosity_prediction_enabled" type="checkbox">
+                                                    <input id="discovery-viscosity-prediction-enabled" name="viscosity_prediction_enabled" type="checkbox" checked>
                                                     <span class="ui-switch-track" aria-hidden="true"></span>
                                                 </span>
                                                 <span class="ui-switch-label">Enable characterization</span>

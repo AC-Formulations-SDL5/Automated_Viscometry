@@ -88,7 +88,7 @@ SAMPLE_INTERVAL = 5.0
 SMART_EARLY_EXIT_ENABLED = True
 SMART_CV_THRESHOLD = 0.005
 SMART_WINDOW_SIZE = 3
-FAIL_SAFE_ENABLED = True
+FAIL_SAFE_ENABLED = False
 FAIL_SAFE_CONSECUTIVE_STEPS = 5
 # Early stop when ≥50% of measured speeds agree on confirmation step 1 or 2.
 # Disable for low-viscosity shear-thinning samples that false-trigger before plate contact;
@@ -97,10 +97,10 @@ VOTE_HIT_ENABLED = True
 
 # Skip Z-levels until post-interval torque ≥ threshold (first sample at elapsed ≥ SAMPLE_INTERVAL;
 # regular runs only; see web toggle).
-LOW_TORQUE_LIQUID_CONTACT_SKIP_ENABLED = True
-LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT = 25.0
+LOW_TORQUE_LIQUID_CONTACT_SKIP_ENABLED = False
+LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT = 10.0
 VISCOSITY_PREDICTION_MODE = "off"
-CHARACTERIZATION_MODE = "off"
+CHARACTERIZATION_MODE = "on"
 CELL_VISCOSITY_RESULTS: Dict[int, Dict] = {}
 SAVE_ALL_SAMPLE_DATA = False
 Z_START_OFFSET_MM = 0.4

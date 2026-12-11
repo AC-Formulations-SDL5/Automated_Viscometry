@@ -330,7 +330,7 @@ class ViscometryDashboard {
         this.runSettingsSnapshot = null;
         this.predictedViscosityData = {};
         this.predictedViscositySummaryKey = "__summary__";
-        this.viscosityPredictionMode = "off";
+        this.viscosityPredictionMode = "on";
         this.calibrationSummary = { is_calibrated: false, cell_count: 0, cells: {}, calibrated_at: null };
         this.calibrationPanelOpen = false;
         this.calChecksComplete = false;
@@ -2228,7 +2228,7 @@ class ViscometryDashboard {
             this.el.smartEarlyExitEnabled.checked = settings.smart_early_exit_enabled !== false;
         }
         if (this.el.failSafeEnabled) {
-            this.el.failSafeEnabled.checked = settings.fail_safe_enabled !== false;
+            this.el.failSafeEnabled.checked = Boolean(settings.fail_safe_enabled);
         }
         if (this.el.voteHitEnabled) {
             this.el.voteHitEnabled.checked = settings.vote_hit_enabled !== false;
@@ -2236,10 +2236,10 @@ class ViscometryDashboard {
         if (this.el.smartCvThreshold) this.el.smartCvThreshold.value = settings.smart_cv_threshold ?? 0.005;
         if (this.el.smartWindowSize) this.el.smartWindowSize.value = settings.smart_window_size ?? 3;
         if (this.el.lowTorqueLiquidContactSkipEnabled) {
-            this.el.lowTorqueLiquidContactSkipEnabled.checked = settings.low_torque_liquid_contact_skip_enabled !== false;
+            this.el.lowTorqueLiquidContactSkipEnabled.checked = Boolean(settings.low_torque_liquid_contact_skip_enabled);
         }
         if (this.el.lowTorqueLiquidContactThresholdPct) {
-            this.el.lowTorqueLiquidContactThresholdPct.value = settings.low_torque_liquid_contact_threshold_pct ?? 25;
+            this.el.lowTorqueLiquidContactThresholdPct.value = settings.low_torque_liquid_contact_threshold_pct ?? 10;
         }
         const mode = this._normalizeViscosityPredictionMode(
             settings.characterization_mode || settings.viscosity_prediction_mode,
@@ -2339,6 +2339,15 @@ class ViscometryDashboard {
         setDiscoveryBool("discovery-smart-early-exit-enabled", settings.smart_early_exit_enabled);
         setDiscoveryBool("discovery-fail-safe-enabled", settings.fail_safe_enabled);
         setDiscoveryBool("discovery-vote-hit-enabled", settings.vote_hit_enabled);
+        const discoveryCharOn = this._normalizeViscosityPredictionMode(
+            settings.characterization_mode || settings.viscosity_prediction_mode,
+            settings.characterization_enabled ?? settings.predicted_viscosity_enabled
+        ) === "on";
+        setDiscoveryBool("discovery-viscosity-prediction-enabled", discoveryCharOn);
+        const discoveryCharRow = document.getElementById("discovery-viscosity-prediction-toggle-row");
+        if (discoveryCharRow) {
+            discoveryCharRow.dataset.mode = discoveryCharOn ? "on" : "off";
+        }
         setDiscoveryBool("discovery-save-all-sample-data", settings.save_all_sample_data);
         if (this.el.discoveryZStartOffsetMm && settings.z_start_offset_mm != null) {
             this.el.discoveryZStartOffsetMm.value = settings.z_start_offset_mm;
@@ -2632,10 +2641,12 @@ class ViscometryDashboard {
             inter_rpm_pause: getNum("discovery-inter-rpm-pause", 2),
             torque_break_threshold: getNum("discovery-torque-break-threshold", 100),
             smart_early_exit_enabled: getBool("discovery-smart-early-exit-enabled", true),
-            fail_safe_enabled: getBool("discovery-fail-safe-enabled", true),
+            fail_safe_enabled: getBool("discovery-fail-safe-enabled", false),
             vote_hit_enabled: getBool("discovery-vote-hit-enabled", true),
             feedback_control_enabled: getBool("discovery-feedback-control-enabled", true),
-            viscosity_prediction_mode: getBool("discovery-viscosity-prediction-enabled", false) ? "on" : "off",
+            viscosity_prediction_mode: getBool("discovery-viscosity-prediction-enabled", true) ? "on" : "off",
+            characterization_mode: getBool("discovery-viscosity-prediction-enabled", true) ? "on" : "off",
+            characterization_enabled: getBool("discovery-viscosity-prediction-enabled", true),
             save_all_sample_data: getBool("discovery-save-all-sample-data", false),
             z_start_offset_mm: getNum("discovery-z-start-offset-mm", 0.4),
             cell_content_map: this.buildDiscoveryContentMapPayload(),
@@ -3815,12 +3826,12 @@ class ViscometryDashboard {
             inter_rpm_pause: Number(this.el.interRpmPause.value),
             torque_break_threshold: Number(this.el.torqueBreakThreshold.value),
             smart_early_exit_enabled: Boolean(this.el.smartEarlyExitEnabled?.checked),
-            fail_safe_enabled: this.el.failSafeEnabled?.checked ?? true,
+            fail_safe_enabled: this.el.failSafeEnabled?.checked ?? false,
             vote_hit_enabled: this.el.voteHitEnabled?.checked ?? true,
             smart_cv_threshold: Number(this.el.smartCvThreshold?.value ?? 0.005),
             smart_window_size: Number(this.el.smartWindowSize?.value ?? 3),
             low_torque_liquid_contact_skip_enabled: Boolean(this.el.lowTorqueLiquidContactSkipEnabled?.checked),
-            low_torque_liquid_contact_threshold_pct: Number(this.el.lowTorqueLiquidContactThresholdPct?.value ?? 25),
+            low_torque_liquid_contact_threshold_pct: Number(this.el.lowTorqueLiquidContactThresholdPct?.value ?? 10),
             r2_drag_min: Number(this.el.r2DragMin?.value ?? 0.975),
             r2_cv_min: Number(this.el.r2CvMin?.value ?? 0.975),
             r2_slope_min: Number(this.el.r2SlopeMin?.value ?? 0.975),
@@ -8175,7 +8186,7 @@ class ViscometryDashboard {
                 return value;
             }
         }
-        return 25;
+        return 10;
     }
 
     _normalizeCellAnalysisOverride(entry) {
