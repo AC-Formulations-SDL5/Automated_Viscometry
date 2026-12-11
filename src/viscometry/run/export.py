@@ -406,6 +406,7 @@ def save_dynamic_analysis_data(all_data: Dict[int, Dict[float, Dict[float, Optio
         if partial and completed_cells is not None:
             csv_writer.writerow([f"# Completed cells: {completed_cells}"])
         csv_writer.writerow([f"# Feedback Control: {'ENABLED' if settings.FEEDBACK_CONTROL_ENABLED else 'DISABLED'}"])
+        csv_writer.writerow([f"# Vote Hit Early Stop: {'ENABLED' if settings.VOTE_HIT_ENABLED else 'DISABLED'}"])
         if settings.FEEDBACK_CONTROL_ENABLED:
             csv_writer.writerow([f"# Feedback R2 Thresholds: Drag = {settings.R2_DRAG_MIN}, CV = {settings.R2_CV_MIN}, Slope = {settings.R2_SLOPE_MIN}, Confidence = {settings.HIT_POINT_CONFIDENCE_THRESHOLD}"])
             csv_writer.writerow([f"# Confidence Weights: 2nd-Deriv(Drag/CV/Slope) = {settings.WEIGHT_2ND_DERIV_DRAG}/{settings.WEIGHT_2ND_DERIV_CV}/{settings.WEIGHT_2ND_DERIV_SLOPE}, R2(Drag/CV/Slope) = {settings.WEIGHT_R2_DRAG}/{settings.WEIGHT_R2_CV}/{settings.WEIGHT_R2_SLOPE}"])

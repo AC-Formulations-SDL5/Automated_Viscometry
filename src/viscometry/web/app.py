@@ -319,6 +319,7 @@ class ViscometryWebInterface:
             'feedback_control_enabled': True,
             'smart_early_exit_enabled': True,
             'fail_safe_enabled': True,
+            'vote_hit_enabled': True,
             'smart_cv_threshold': 0.005,
             'smart_window_size': 3,
             'min_data_points_for_trend': 8,
@@ -2045,6 +2046,8 @@ class ViscometryWebInterface:
                 normalized['smart_early_exit_enabled'] = bool(settings['smart_early_exit_enabled'])
             if 'fail_safe_enabled' in settings:
                 normalized['fail_safe_enabled'] = bool(settings['fail_safe_enabled'])
+            if 'vote_hit_enabled' in settings:
+                normalized['vote_hit_enabled'] = bool(settings['vote_hit_enabled'])
             from viscometry.rheology.viscosity import normalize_viscosity_prediction_mode
 
             normalized['viscosity_prediction_mode'] = normalize_viscosity_prediction_mode(

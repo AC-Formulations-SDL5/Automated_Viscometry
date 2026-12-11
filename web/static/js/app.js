@@ -481,6 +481,7 @@ class ViscometryDashboard {
             feedbackEnabled: document.getElementById("feedback-control-enabled"),
             smartEarlyExitEnabled: document.getElementById("smart-early-exit-enabled"),
             failSafeEnabled: document.getElementById("fail-safe-enabled"),
+            voteHitEnabled: document.getElementById("vote-hit-enabled"),
             smartCvThreshold: document.getElementById("smart-cv-threshold"),
             smartWindowSize: document.getElementById("smart-window-size"),
             lowTorqueLiquidContactSkipEnabled: document.getElementById("low-torque-liquid-contact-skip-enabled"),
@@ -2229,6 +2230,9 @@ class ViscometryDashboard {
         if (this.el.failSafeEnabled) {
             this.el.failSafeEnabled.checked = settings.fail_safe_enabled !== false;
         }
+        if (this.el.voteHitEnabled) {
+            this.el.voteHitEnabled.checked = settings.vote_hit_enabled !== false;
+        }
         if (this.el.smartCvThreshold) this.el.smartCvThreshold.value = settings.smart_cv_threshold ?? 0.005;
         if (this.el.smartWindowSize) this.el.smartWindowSize.value = settings.smart_window_size ?? 3;
         if (this.el.lowTorqueLiquidContactSkipEnabled) {
@@ -2327,6 +2331,15 @@ class ViscometryDashboard {
         if (proceedAfterDiscovery && settings.discovery_proceed_with_run !== undefined) {
             proceedAfterDiscovery.checked = Boolean(settings.discovery_proceed_with_run);
         }
+        const setDiscoveryBool = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val !== undefined) el.checked = Boolean(val);
+        };
+        setDiscoveryBool("discovery-feedback-control-enabled", settings.feedback_control_enabled);
+        setDiscoveryBool("discovery-smart-early-exit-enabled", settings.smart_early_exit_enabled);
+        setDiscoveryBool("discovery-fail-safe-enabled", settings.fail_safe_enabled);
+        setDiscoveryBool("discovery-vote-hit-enabled", settings.vote_hit_enabled);
+        setDiscoveryBool("discovery-save-all-sample-data", settings.save_all_sample_data);
         if (this.el.discoveryZStartOffsetMm && settings.z_start_offset_mm != null) {
             this.el.discoveryZStartOffsetMm.value = settings.z_start_offset_mm;
         }
@@ -2620,6 +2633,7 @@ class ViscometryDashboard {
             torque_break_threshold: getNum("discovery-torque-break-threshold", 100),
             smart_early_exit_enabled: getBool("discovery-smart-early-exit-enabled", true),
             fail_safe_enabled: getBool("discovery-fail-safe-enabled", true),
+            vote_hit_enabled: getBool("discovery-vote-hit-enabled", true),
             feedback_control_enabled: getBool("discovery-feedback-control-enabled", true),
             viscosity_prediction_mode: getBool("discovery-viscosity-prediction-enabled", false) ? "on" : "off",
             save_all_sample_data: getBool("discovery-save-all-sample-data", false),
@@ -3802,6 +3816,7 @@ class ViscometryDashboard {
             torque_break_threshold: Number(this.el.torqueBreakThreshold.value),
             smart_early_exit_enabled: Boolean(this.el.smartEarlyExitEnabled?.checked),
             fail_safe_enabled: this.el.failSafeEnabled?.checked ?? true,
+            vote_hit_enabled: this.el.voteHitEnabled?.checked ?? true,
             smart_cv_threshold: Number(this.el.smartCvThreshold?.value ?? 0.005),
             smart_window_size: Number(this.el.smartWindowSize?.value ?? 3),
             low_torque_liquid_contact_skip_enabled: Boolean(this.el.lowTorqueLiquidContactSkipEnabled?.checked),
@@ -7701,6 +7716,7 @@ class ViscometryDashboard {
             "feedback_control_enabled",
             "smart_early_exit_enabled",
             "fail_safe_enabled",
+            "vote_hit_enabled",
             "smart_cv_threshold",
             "smart_window_size",
             "low_torque_liquid_contact_skip_enabled",
@@ -7845,6 +7861,7 @@ class ViscometryDashboard {
             "feedback_control_enabled",
             "smart_early_exit_enabled",
             "fail_safe_enabled",
+            "vote_hit_enabled",
             "low_torque_liquid_contact_skip_enabled",
         ];
         boolKeys.forEach((key) => {
@@ -8850,6 +8867,7 @@ class ViscometryDashboard {
         const torqueFloorOn = s.low_torque_liquid_contact_skip_enabled === true;
         const smartExitOn = s.smart_early_exit_enabled === true;
         const feedbackOn = Boolean(s.feedback_control_enabled);
+        const voteHitOn = s.vote_hit_enabled !== false;
 
         const feedbackDetail = feedbackOn
             ? [
@@ -8872,6 +8890,10 @@ class ViscometryDashboard {
             ? "Unified rheology fit after each cell"
             : "Disabled for this run";
 
+        const voteHitDetail = voteHitOn
+            ? "Stop when ≥50% of speeds agree on confirmation step 1–2"
+            : "Disabled — wait for 3-step high-confidence streak";
+
         const tile = (title, on, status, detail) => `
             <article class="summary-feature-tile ${on ? "is-on" : "is-off"}">
                 <h4>${title}</h4>
@@ -8892,6 +8914,7 @@ class ViscometryDashboard {
         return [
             tile("Feedback", feedbackOn, feedbackOn ? "On" : "Off", feedbackDetail),
             tile("Smart Early Exit", smartExitOn, smartExitOn ? "On" : "Off", smartDetail),
+            tile("Vote Hit", voteHitOn, voteHitOn ? "On" : "Off", voteHitDetail),
             tile("1st Sample Torque Floor", torqueFloorOn, torqueFloorOn ? "On" : "Off", torqueDetail),
             tile("Characterization", predMode !== "off", predMode !== "off" ? "On" : "Off", viscosityDetail),
             tile("Save All Sample Data", saveAllOn, saveAllOn ? "On" : "Off", saveAllDetail),
