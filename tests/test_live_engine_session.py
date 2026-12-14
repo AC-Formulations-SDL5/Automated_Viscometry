@@ -104,5 +104,19 @@ class TestLiveEngineSession(unittest.TestCase):
         self.assertIsNone(mgr.get_session(2))
 
 
+class TestCharacterizationManagerFloor(unittest.TestCase):
+    def test_start_cell_uses_manager_floor_by_default(self):
+        manager = CharacterizationManager(torque_floor_pct=10.0)
+        manager.start_cell(1, [10.0])
+        self.assertAlmostEqual(manager._sessions[1].torque_floor_pct, 10.0)
+
+    def test_start_cell_accepts_per_cell_floor(self):
+        manager = CharacterizationManager(torque_floor_pct=10.0)
+        manager.start_cell(1, [10.0], torque_floor_pct=1.0)
+        manager.start_cell(2, [10.0])
+        self.assertAlmostEqual(manager._sessions[1].torque_floor_pct, 1.0)
+        self.assertAlmostEqual(manager._sessions[2].torque_floor_pct, 10.0)
+
+
 if __name__ == "__main__":
     unittest.main()

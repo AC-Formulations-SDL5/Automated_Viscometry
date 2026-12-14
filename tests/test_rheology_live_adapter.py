@@ -77,6 +77,25 @@ class TestRheologyLiveAdapter(unittest.TestCase):
         self.assertEqual(len(h_norm), 10)
         self.assertTrue(np.all(torque_pct >= 25.0))
 
+    def test_thin_sample_torque_survives_low_floor_but_not_default(self):
+        """A 1-5% sweep needs the thin-sample floor; the global 10% floor trims all of it."""
+        points = [
+            {
+                "height": 1.0 + 0.35 * i,
+                "rotational_drag": 0.01 * (i + 1),
+                "torque_percent": 1.5 + 0.35 * i,  # 1.5% .. 4.65%
+            }
+            for i in range(10)
+        ]
+        h_low, _t, _d, _no, _pz, _pd = prepare_sweep_arrays(
+            points, torque_floor_pct=1.0, hit_point_z=None
+        )
+        h_default, _t2, _d2, _no2, _pz2, _pd2 = prepare_sweep_arrays(
+            points, torque_floor_pct=10.0, hit_point_z=None
+        )
+        self.assertEqual(len(h_low), 10)
+        self.assertEqual(len(h_default), 0)
+
     def test_hit_point_filter_negative_z_keeps_shallower(self):
         """Machine descent: shallower Z is larger; keep hitpoint and gap above (h >= hitpoint_z)."""
         points = []

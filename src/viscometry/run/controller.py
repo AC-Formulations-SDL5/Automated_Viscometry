@@ -230,6 +230,8 @@ def apply_runtime_settings_from_web():
     rs.LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT = float(
         web_settings.get('low_torque_liquid_contact_threshold_pct', rs.LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT)
     )
+    # Thin-sample discovery sets per-cell floors during the run; start each run clean.
+    rs.clear_cell_torque_floor_overrides()
     rs.VISCOSITY_PREDICTION_MODE = normalize_viscosity_prediction_mode(
         web_settings.get('viscosity_prediction_mode'),
         legacy_enabled=web_settings.get('predicted_viscosity_enabled'),
@@ -1241,6 +1243,10 @@ def measure_torque_at_rpm(
     read_retries_per_slot: int = 1,
     duck_above_pct_on_first_sample: Optional[float] = None,
     accept_overrange: bool = False,
+    settle_drift_threshold: Optional[float] = None,
+    settle_min_time_s: Optional[float] = None,
+    settle_persistence: int = 1,
+    settle_abs_noise_floor: float = 0.0,
 ) -> Optional[List[Dict]]:
     """Measure torque at a specific RPM, returning all individual measurements with timestamps.
 
@@ -1259,6 +1265,11 @@ def measure_torque_at_rpm(
     recorded sample, if torque is **greater than or equal to** that threshold, sampling stops
     immediately after recording that point. With Smart Early Exit on, a discovery probe also
     stops once a full sample window is in and its mean is still under that ceiling.
+
+    Discovery settle extras (optional): ``settle_drift_threshold`` (relative |Δ|/mean),
+    ``settle_min_time_s`` before early exit is allowed, ``settle_persistence`` consecutive
+    passing windows, and ``settle_abs_noise_floor`` for a low-signal CV floor. Regular
+    Z-scan callers omit these and keep CV-only early exit.
     """
     try:
         # Set spindle speed
@@ -1278,6 +1289,8 @@ def measure_torque_at_rpm(
         hunt_contact_confirmed = False
         smart_exit_fired = False
         duck_fired = False
+        settle_pass_streak = 0
+        persistence_needed = max(1, int(settle_persistence))
         duration_cap_s = float(MEASUREMENT_DURATION)
 
         while time.time() - start_time < MEASUREMENT_DURATION:
@@ -1365,23 +1378,37 @@ def measure_torque_at_rpm(
                         hunting_unresolved = (
                             hunting_first_contact_min_pct is not None and not hunt_contact_confirmed
                         )
-                        if (
-                            SMART_EARLY_EXIT_ENABLED
-                            and not hunting_unresolved
-                            and sample_window_should_stop(
+                        if SMART_EARLY_EXIT_ENABLED and not hunting_unresolved:
+                            elapsed_for_settle = current_time - measurement_start_time
+                            min_time_ok = (
+                                settle_min_time_s is None
+                                or elapsed_for_settle >= float(settle_min_time_s)
+                            )
+                            if min_time_ok and sample_window_should_stop(
                                 recent_torques,
                                 window_size=SMART_WINDOW_SIZE,
                                 cv_threshold=SMART_CV_THRESHOLD,
                                 duck_ceiling_pct=duck_above_pct_on_first_sample,
-                            )
-                        ):
-                            recent_mean = statistics.mean(recent_torques)
-                            print(
-                                f"      [SMART EXIT] Torque stabilized at CV < {SMART_CV_THRESHOLD} "
-                                f"(mean {recent_mean:.2f}%)"
-                            )
-                            smart_exit_fired = True
-                            break
+                                drift_threshold=settle_drift_threshold,
+                                abs_noise_floor=float(settle_abs_noise_floor or 0.0),
+                            ):
+                                settle_pass_streak += 1
+                                if settle_pass_streak >= persistence_needed:
+                                    recent_mean = statistics.mean(recent_torques)
+                                    drift_note = (
+                                        f", drift < {settle_drift_threshold}"
+                                        if settle_drift_threshold is not None
+                                        else ""
+                                    )
+                                    print(
+                                        f"      [SMART EXIT] Torque stabilized at CV < {SMART_CV_THRESHOLD}"
+                                        f"{drift_note} "
+                                        f"(mean {recent_mean:.2f}%, streak {settle_pass_streak})"
+                                    )
+                                    smart_exit_fired = True
+                                    break
+                            else:
+                                settle_pass_streak = 0
                     sample_index += 1
                     next_sample_time = measurement_start_time + sample_index * SAMPLE_INTERVAL
                 except Exception as e:
@@ -1660,7 +1687,13 @@ def test_cell_dynamic_z_series(
 
     if _characterization_is_enabled():
         mgr = _get_characterization_manager()
-        _emit_characterization_events(mgr.start_cell(global_cell, cell_rpms))
+        _emit_characterization_events(
+            mgr.start_cell(
+                global_cell,
+                cell_rpms,
+                torque_floor_pct=run_settings.effective_torque_floor(global_cell),
+            )
+        )
     
     # Initialize feedback controller with configuration
     feedback_controller = RotationalDragFeedbackController(
@@ -1682,12 +1715,14 @@ def test_cell_dynamic_z_series(
     
     cell_z_rpm_data = {}
     use_liquid_z_skip = run_settings.use_liquid_z_skip()
+    # Thin-sample cells use their lower discovery floor instead of the global 10%.
+    cell_liquid_floor_pct = run_settings.effective_torque_floor(global_cell)
     if use_liquid_z_skip:
         print(
             f"  Liquid-contact hunt enabled (regular run): per RPM at each Z, skip RPM when first "
             f"sample at elapsed ≥ {SAMPLE_INTERVAL:.1f}s is < "
-            f"{LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT:.2f}% and try next RPM; SKIPPED rows use "
-            f"{_liquid_skip_torque_label(LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT)}"
+            f"{cell_liquid_floor_pct:.2f}% and try next RPM; SKIPPED rows use "
+            f"{_liquid_skip_torque_label(cell_liquid_floor_pct)}"
         )
     
     # Determine starting Z: custom_starting_z > RECALIBRATE_INDIVIDUAL_CELLS > CALIBRATION_MODE > normal
@@ -1790,18 +1825,18 @@ def test_cell_dynamic_z_series(
                     global_cell=global_cell,
                     dropped_torque_rpms=dropped_torque_rpms,
                     liquid_skip_enabled=use_liquid_z_skip,
-                    liquid_threshold_pct=LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT,
+                    liquid_threshold_pct=cell_liquid_floor_pct,
                 )
                 cell_z_rpm_data[z_rounded] = rpm_data
 
                 if z_liquid_skipped:
-                    tlab = _liquid_skip_torque_label(LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT)
+                    tlab = _liquid_skip_torque_label(cell_liquid_floor_pct)
                     rpm_data["_liquid_skipped_z"] = True
                     rpm_data["_liquid_skip_torque_label"] = tlab
                     rpm_data["_metrics"] = {}
                     print(
                         f"  Z={z_rounded:.3f}: no liquid contact (post-interval sample below "
-                        f"{LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT:.2f}%) — hit-point logic skipped for this Z"
+                        f"{cell_liquid_floor_pct:.2f}%) — hit-point logic skipped for this Z"
                     )
                     current_z += Z_STEP_SIZE
                     continue
@@ -2215,7 +2250,7 @@ def run_predicted_viscosity_for_cell(
                 cell_id,
                 rpm,
                 web_interface.measurement_data,
-                torque_floor_pct=LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT,
+                torque_floor_pct=run_settings.effective_torque_floor(cell_id),
                 hit_point_z=hit_z,
                 viscosity_prediction_mode=VISCOSITY_PREDICTION_MODE,
             )
@@ -2242,7 +2277,7 @@ def run_predicted_viscosity_for_cell(
             cell_id,
             rpm_list,
             web_interface.measurement_data,
-            torque_floor_pct=LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT,
+            torque_floor_pct=run_settings.effective_torque_floor(cell_id),
             hit_point_z=hit_z,
             viscosity_prediction_mode=VISCOSITY_PREDICTION_MODE,
         )
@@ -2766,6 +2801,17 @@ def main():
                             except Exception:
                                 pass
                             cell_rpms = discovered_rpms
+                            if discovery_result.get("discovery_route") == "thin_sample":
+                                thin_floor = discovery_result.get("torque_floor_pct")
+                                run_settings.set_cell_torque_floor_override(
+                                    global_cell, thin_floor
+                                )
+                                print(
+                                    f"  Thin-sample route: torque floor for Cell {global_cell} "
+                                    f"lowered to {run_settings.effective_torque_floor(global_cell):.2f}%"
+                                )
+                            else:
+                                run_settings.set_cell_torque_floor_override(global_cell, None)
                             print(
                                 f"  Screening selected {len(cell_rpms)} speed(s) for Cell {global_cell}: "
                                 f"{[format_rpm(r) for r in cell_rpms]} "

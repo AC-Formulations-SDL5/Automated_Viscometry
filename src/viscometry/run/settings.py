@@ -99,6 +99,9 @@ VOTE_HIT_ENABLED = True
 # regular runs only; see web toggle).
 LOW_TORQUE_LIQUID_CONTACT_SKIP_ENABLED = False
 LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT = 10.0
+# Per-cell pretrim / liquid-contact floors that sit below the global threshold above
+# (set when discovery takes the thin-sample route; cleared at run start).
+CELL_TORQUE_FLOOR_OVERRIDES: Dict[int, float] = {}
 VISCOSITY_PREDICTION_MODE = "off"
 CHARACTERIZATION_MODE = "on"
 CELL_VISCOSITY_RESULTS: Dict[int, Dict] = {}
@@ -125,6 +128,33 @@ DISCOVERY_DUCK_RECOVERY_PLATEAU_RATE = 0.1
 DISCOVERY_HANDOFF_PAUSE_S = 10.0
 DISCOVERY_PROCEED_WITH_RUN = True
 MAX_SCREENING_RPMS = 6
+
+
+def effective_torque_floor(cell_id: Optional[int] = None) -> float:
+    """Torque floor (%) for ``cell_id``: the global threshold, lowered by any thin-sample override."""
+    base = float(LOW_TORQUE_LIQUID_CONTACT_THRESHOLD_PCT)
+    if cell_id is None:
+        return base
+    try:
+        override = CELL_TORQUE_FLOOR_OVERRIDES.get(int(cell_id))
+    except (TypeError, ValueError):
+        return base
+    if override is None:
+        return base
+    return min(base, float(override))
+
+
+def set_cell_torque_floor_override(cell_id: int, floor_pct: Optional[float]) -> None:
+    """Record (or clear, when ``floor_pct`` is None) a lower floor for one cell."""
+    key = int(cell_id)
+    if floor_pct is None:
+        CELL_TORQUE_FLOOR_OVERRIDES.pop(key, None)
+        return
+    CELL_TORQUE_FLOOR_OVERRIDES[key] = float(floor_pct)
+
+
+def clear_cell_torque_floor_overrides() -> None:
+    CELL_TORQUE_FLOOR_OVERRIDES.clear()
 
 
 def _is_calibration_like_run() -> bool:

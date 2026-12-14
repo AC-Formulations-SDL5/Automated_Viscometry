@@ -12,6 +12,7 @@ if str(_ROOT / "src") not in sys.path:
 from typing import List, Optional, Tuple
 
 from viscometry.discovery.mode import (
+    _ladder_fields_from_converged,
     discover_rpm,
     is_discovery_success,
     load_discovery_config,
@@ -267,7 +268,10 @@ class TestProbeExecutorMoveOnce(unittest.TestCase):
         self.assertEqual(len(measure_calls), 1)
         self.assertEqual(measure_calls[0][0], 5.0)
         self.assertEqual(measure_calls[0][1], -65.0)
-        self.assertEqual(measure_calls[0][2], {"accept_overrange": True})
+        kwargs = measure_calls[0][2]
+        self.assertTrue(kwargs.get("accept_overrange"))
+        self.assertIn("settle_drift_threshold", kwargs)
+        self.assertIn("settle_min_time_s", kwargs)
         self.assertEqual(move_calls, [])
 
 
@@ -307,7 +311,9 @@ class TestProbeExecutorDuck(unittest.TestCase):
             duck_torque_pct=0,
         )
         executor(1, -65.0, 5.0)
-        self.assertEqual(captured, {"accept_overrange": True})
+        self.assertTrue(captured.get("accept_overrange"))
+        self.assertNotIn("duck_above_pct_on_first_sample", captured)
+        self.assertIn("settle_drift_threshold", captured)
 
 
 class TestDiscoverRpmDuckStepping(unittest.TestCase):
@@ -319,6 +325,46 @@ class TestDiscoverRpmDuckStepping(unittest.TestCase):
         self.assertEqual(result["status"], "converged")
         self.assertEqual(len(result["probes"]), 2)
         self.assertLess(probe.calls[1][2], probe.calls[0][2])
+
+
+class TestLadderReassignment(unittest.TestCase):
+    def test_closer_reading_replaces_premature_claim(self):
+        from viscometry.discovery.mode import assign_ladder_reading
+
+        converged = {}
+        targets = [40.0, 45.0, 50.0]
+        self.assertEqual(
+            assign_ladder_reading(converged, targets, 5.0, 47.5, tolerance_pct=2.5),
+            45.0,
+        )
+        self.assertEqual(converged[45.0], (5.0, 47.5))
+        self.assertEqual(
+            assign_ladder_reading(converged, targets, 34.0, 46.3, tolerance_pct=2.5),
+            45.0,
+        )
+        self.assertEqual(converged[45.0], (34.0, 46.3))
+
+    def test_one_rpm_cannot_own_two_targets(self):
+        from viscometry.discovery.mode import assign_ladder_reading
+
+        converged = {}
+        targets = [40.0, 45.0]
+        assign_ladder_reading(converged, targets, 5.0, 38.6, tolerance_pct=2.5)
+        assign_ladder_reading(converged, targets, 5.0, 47.5, tolerance_pct=2.5)
+        # 47.5 is closer to 45 than 38.6 is to 40, so 5 RPM moves to 45%.
+        self.assertNotIn(40.0, converged)
+        self.assertEqual(converged[45.0][0], 5.0)
+        self.assertAlmostEqual(converged[45.0][1], 47.5)
+
+    def test_worse_reading_does_not_replace(self):
+        from viscometry.discovery.mode import assign_ladder_reading
+
+        converged = {45.0: (34.0, 45.2)}
+        targets = [45.0]
+        self.assertIsNone(
+            assign_ladder_reading(converged, targets, 5.0, 47.4, tolerance_pct=2.5)
+        )
+        self.assertEqual(converged[45.0], (34.0, 45.2))
 
 
 class TestTorqueLadderMath(unittest.TestCase):
@@ -809,6 +855,47 @@ class TestSampleWindowStop(unittest.TestCase):
             )
         )
 
+    def test_slow_drift_blocks_exit_even_when_cv_is_low(self):
+        from viscometry.discovery.probe import sample_window_should_stop
+
+        # Nearly linear slow drift: low point-to-point noise, clear trend.
+        drifting = [40.0, 40.4, 40.8]
+        self.assertTrue(
+            sample_window_should_stop(
+                drifting,
+                window_size=3,
+                cv_threshold=0.02,
+            )
+        )
+        self.assertFalse(
+            sample_window_should_stop(
+                drifting,
+                window_size=3,
+                cv_threshold=0.02,
+                drift_threshold=0.01,
+            )
+        )
+
+    def test_settled_torque_uses_trailing_window(self):
+        from viscometry.discovery.probe import (
+            mean_torque_from_measurements,
+            settled_torque_from_measurements,
+        )
+
+        rows = [
+            {"torque_percent": 50.0},
+            {"torque_percent": 48.0},
+            {"torque_percent": 40.0},
+            {"torque_percent": 40.1},
+            {"torque_percent": 39.9},
+        ]
+        self.assertAlmostEqual(mean_torque_from_measurements(rows), 43.6, places=5)
+        self.assertAlmostEqual(
+            settled_torque_from_measurements(rows, window_size=3),
+            40.0,
+            places=5,
+        )
+
     def test_stage2_shear_thinning_path(self):
         from viscometry.discovery.mode import discover_rpm_stage2
 
@@ -1077,6 +1164,46 @@ class TestReachableTorqueWindow(unittest.TestCase):
         self.assertLessEqual(probe.calls.count(200.0), 2)
         self.assertEqual(result.get("status"), "converged")
 
+    def test_max_rpm_edge_does_not_duplicate_converged_target_row(self):
+        """Ceiling probe near an existing target must not invent a second row.
+
+        Reproduces Cell 16: 40% already claimed at ~199 RPM / 40.1%, then a
+        200 RPM ceiling reading at 40.3% while chasing 45%.
+        """
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        class _Probe:
+            def __init__(self):
+                self.calls = []
+
+            def __call__(self, cell_id, z_mm, rpm):
+                r = float(rpm)
+                self.calls.append(r)
+                # Roughly matches the live ladder: 20–40% land, 45% needs >200.
+                return 20.0 * (r / 100.0) ** 0.95
+
+        probe = _Probe()
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            result = discover_rpm_stage2(1, probe, config=self._cfg(), max_screening_rpms=6)
+
+        rungs = result.get("screening_rungs") or []
+        target_counts = {}
+        for row in rungs:
+            key = round(float(row.get("target_pct")), 0)
+            target_counts[key] = target_counts.get(key, 0) + 1
+        self.assertEqual(target_counts.get(40.0, 0), 1, rungs)
+        self.assertLessEqual(target_counts.get(40.3, 0), 0, rungs)
+
+        forty = next(row for row in rungs if abs(float(row["target_pct"]) - 40.0) < 1e-6)
+        self.assertEqual(forty["status"], "on_target")
+        self.assertIsNotNone(forty.get("rpm"))
+
+        speeds = result.get("screening_rpms") or []
+        self.assertTrue(speeds)
+        self.assertAlmostEqual(speeds[-1], 200.0, places=2)
+        self.assertEqual(result.get("status"), "converged")
+
     def test_thick_sample_skips_unreachable_low_targets(self):
         from unittest.mock import patch
         from viscometry.discovery.mode import discover_rpm_stage2
@@ -1102,7 +1229,7 @@ class TestReachableTorqueWindow(unittest.TestCase):
         floor_probes = sum(1 for rpm in probe.calls if abs(rpm - 0.1) < 0.02)
         self.assertLessEqual(floor_probes, 8)
 
-    def test_below_window_at_max_rpm_returns_no_speeds(self):
+    def test_below_window_at_max_rpm_takes_thin_sample_route(self):
         from unittest.mock import patch
         from viscometry.discovery.mode import discover_rpm_stage2
 
@@ -1112,6 +1239,21 @@ class TestReachableTorqueWindow(unittest.TestCase):
 
         with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
             result = discover_rpm_stage2(1, _Probe(), config=self._cfg(), max_screening_rpms=6)
+        self.assertEqual(result.get("status"), "converged")
+        self.assertEqual(result.get("discovery_route"), "thin_sample")
+        self.assertEqual(result.get("screening_rpms"), [150.0, 160.0, 170.0, 180.0, 190.0, 200.0])
+
+    def test_thin_sample_route_disabled_keeps_window_failure(self):
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        class _Probe:
+            def __call__(self, cell_id, z_mm, rpm):
+                return 10.0
+
+        cfg = self._cfg(thin_sample_enabled=False)
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            result = discover_rpm_stage2(1, _Probe(), config=cfg, max_screening_rpms=6)
         self.assertEqual(result.get("status"), "ladder_window_unreachable")
         self.assertFalse(result.get("screening_rpms"))
         self.assertIn("20%", result.get("ladder_failure_reason") or "")
@@ -1173,6 +1315,223 @@ class TestReachableTorqueWindow(unittest.TestCase):
         self.assertEqual(len(speeds), 6)
         self.assertAlmostEqual(speeds[0], 0.10, places=2)
         self.assertAlmostEqual(speeds[-1], 0.15, places=2)
+
+
+class _LinearProbe:
+    """Torque = slope * rpm, with optional per-call overrides."""
+
+    def __init__(self, slope, overrides=None):
+        self.slope = float(slope)
+        self.calls = []
+        self.overrides = dict(overrides or {})
+        self.low_signal_calls = []
+
+    def set_low_signal_mode(self, enabled):
+        self.low_signal_calls.append(bool(enabled))
+
+    def __call__(self, cell_id, z_mm, rpm):
+        self.calls.append(round(float(rpm), 2))
+        rpm_key = round(float(rpm), 2)
+        queue = self.overrides.get(rpm_key)
+        if queue:
+            return queue.pop(0)
+        return self.slope * float(rpm)
+
+
+class TestThinSampleRoute(unittest.TestCase):
+    def _cfg(self, **overrides):
+        base = dict(
+            discovery_stage2_enabled=True,
+            ladder_max_iterations_per_target=6,
+            hello_probe_rpm=5.0,
+            rpm_min=0.1,
+            rpm_max=200.0,
+        )
+        base.update(overrides)
+        return _default_cfg(**base)
+
+    def _run(self, probe, *, count=6, **cfg_overrides):
+        from unittest.mock import patch
+        from viscometry.discovery.mode import discover_rpm_stage2
+
+        with patch("viscometry.discovery.mode.get_bulk_probe_z", return_value=-65.0):
+            return discover_rpm_stage2(
+                1, probe, config=self._cfg(**cfg_overrides), max_screening_rpms=count
+            )
+
+    def test_only_first_rung_at_max_rpm_uses_ten_rpm_steps(self):
+        for count, expected in (
+            (4, [170.0, 180.0, 190.0, 200.0]),
+            (6, [150.0, 160.0, 170.0, 180.0, 190.0, 200.0]),
+            (8, [130.0, 140.0, 150.0, 160.0, 170.0, 180.0, 190.0, 200.0]),
+        ):
+            with self.subTest(count=count):
+                result = self._run(_LinearProbe(0.1), count=count)  # 200 RPM -> 20%
+                self.assertEqual(result.get("status"), "converged")
+                self.assertEqual(result.get("discovery_route"), "thin_sample")
+                self.assertEqual(result.get("screening_rpms"), expected)
+                self.assertEqual(result.get("rpm"), expected[0])
+                self.assertEqual(result.get("ladder_status"), "partial")
+                self.assertAlmostEqual(result.get("torque_floor_pct"), 1.0)
+
+    def test_floor_limits_the_walk(self):
+        result = self._run(_LinearProbe(0.006))  # 200 -> 1.2%, 160 -> 0.96%
+        self.assertEqual(result.get("status"), "converged")
+        self.assertEqual(result.get("screening_rpms"), [170.0, 180.0, 190.0, 200.0])
+
+    def test_below_floor_at_max_rpm_is_under_range(self):
+        result = self._run(_LinearProbe(0.004))  # 200 -> 0.8%
+        self.assertEqual(result.get("status"), "ladder_under_range")
+        self.assertFalse(result.get("screening_rpms"))
+        self.assertIn("1%", result.get("ladder_failure_reason") or "")
+
+    def test_single_speed_cap_returns_max_rpm_only(self):
+        result = self._run(_LinearProbe(0.05), count=1)
+        self.assertEqual(result.get("screening_rpms"), [200.0])
+
+    def test_sub_floor_reading_is_confirmed_before_walk_stops(self):
+        # One spurious low reading at 170 RPM must not truncate the speed list.
+        probe = _LinearProbe(0.02, overrides={170.0: [0.4]})
+        result = self._run(probe)
+        self.assertEqual(
+            result.get("screening_rpms"), [150.0, 160.0, 170.0, 180.0, 190.0, 200.0]
+        )
+        self.assertEqual(probe.calls.count(170.0), 2)
+
+    def test_confirmed_sub_floor_reading_stops_the_walk(self):
+        probe = _LinearProbe(0.02, overrides={170.0: [0.4, 0.5]})
+        result = self._run(probe)
+        self.assertEqual(result.get("screening_rpms"), [180.0, 190.0, 200.0])
+        self.assertNotIn(160.0, probe.calls)
+
+    def test_low_signal_mode_is_scoped_to_the_route(self):
+        probe = _LinearProbe(0.1)
+        self._run(probe)
+        self.assertEqual(probe.low_signal_calls, [True, False])
+
+    def test_plain_probe_without_low_signal_hook_still_works(self):
+        class _Plain:
+            def __call__(self, cell_id, z_mm, rpm):
+                return 0.1 * float(rpm)
+
+        result = self._run(_Plain())
+        self.assertEqual(result.get("status"), "converged")
+
+    def test_thin_rungs_are_labelled_low_torque(self):
+        result = self._run(_LinearProbe(0.03))  # 200 -> 6%
+        statuses = {r["status"] for r in result.get("screening_rungs", [])}
+        self.assertIn("low_torque", statuses)
+        low = [r for r in result["screening_rungs"] if r["status"] == "low_torque"]
+        self.assertEqual(sorted(r["rpm"] for r in low), result["screening_rpms"])
+
+    def test_ladder_still_used_when_max_rpm_reaches_above_first_rung(self):
+        result = self._run(_LinearProbe(0.15))  # 200 -> 30%
+        self.assertNotEqual(result.get("discovery_route"), "thin_sample")
+
+
+class TestThinSampleHelpers(unittest.TestCase):
+    def test_grid_steps_down_from_max(self):
+        from viscometry.discovery.torque_ladder import thin_sample_rpm_grid
+
+        self.assertEqual(thin_sample_rpm_grid(200.0, 4), [200.0, 190.0, 180.0, 170.0])
+        self.assertEqual(thin_sample_rpm_grid(200.0, 1), [200.0])
+        self.assertEqual(thin_sample_rpm_grid(200.0, 15)[-1], 60.0)
+        self.assertEqual(len(thin_sample_rpm_grid(200.0, 99)), 15)
+        self.assertEqual(thin_sample_rpm_grid(25.0, 6, step=10.0, rpm_min=0.1), [25.0, 15.0, 5.0])
+
+    def test_trigger_threshold_is_first_rung_plus_tolerance(self):
+        from viscometry.discovery.torque_ladder import is_thin_sample_torque
+
+        self.assertTrue(is_thin_sample_torque(22.5, 20.0, tolerance_pct=2.5))
+        self.assertTrue(is_thin_sample_torque(5.0, 20.0, tolerance_pct=2.5))
+        self.assertFalse(is_thin_sample_torque(22.6, 20.0, tolerance_pct=2.5))
+        self.assertFalse(is_thin_sample_torque(None, 20.0, tolerance_pct=2.5))
+
+    def test_select_keeps_contiguous_speeds_at_or_above_floor(self):
+        from viscometry.discovery.torque_ladder import select_thin_sample_rpms
+
+        readings = {200.0: 1.2, 190.0: 1.1, 180.0: 1.0, 170.0: 0.9, 160.0: 5.0}
+        self.assertEqual(
+            select_thin_sample_rpms(readings, floor_pct=1.0, count=6),
+            [180.0, 190.0, 200.0],
+        )
+        self.assertEqual(select_thin_sample_rpms({200.0: 0.5}, floor_pct=1.0, count=6), [])
+        self.assertEqual(select_thin_sample_rpms({}, floor_pct=1.0, count=6), [])
+
+    def test_config_loads_thin_sample_defaults(self):
+        cfg = load_discovery_config()
+        self.assertTrue(cfg.thin_sample_enabled)
+        self.assertAlmostEqual(cfg.torque_floor_pct, 1.0)
+        self.assertAlmostEqual(cfg.thin_sample_rpm_step, 10.0)
+
+
+class TestLowSignalProbe(unittest.TestCase):
+    def test_low_signal_mode_changes_settle_arguments(self):
+        from viscometry.discovery.probe import (
+            LOW_SIGNAL_SETTLE_MIN_TIME_S,
+            make_probe_executor,
+        )
+
+        seen = []
+
+        def fake_measure(client, rpm, z_mm, **kwargs):
+            seen.append(kwargs)
+            return [
+                {"torque_percent": 2.0 + 0.01 * i, "elapsed_time": 5.0 * i} for i in range(7)
+            ]
+
+        probe = make_probe_executor(None, None, measure_torque_fn=fake_measure)
+        probe(1, -65.0, 200.0)
+        probe.set_low_signal_mode(True)
+        probe(1, -65.0, 200.0)
+        probe.set_low_signal_mode(False)
+        probe(1, -65.0, 200.0)
+        self.assertEqual(seen[0]["settle_min_time_s"], seen[2]["settle_min_time_s"])
+        self.assertGreaterEqual(
+            seen[1]["settle_min_time_s"], LOW_SIGNAL_SETTLE_MIN_TIME_S
+        )
+        self.assertGreater(seen[1]["settle_min_time_s"], seen[0]["settle_min_time_s"])
+
+    def test_low_signal_mode_uses_wider_trailing_window(self):
+        from viscometry.discovery.probe import make_probe_executor
+
+        values = [9.0, 9.0, 1.0, 1.0, 1.0, 3.0, 3.0]
+
+        def fake_measure(client, rpm, z_mm, **kwargs):
+            return [{"torque_percent": v, "elapsed_time": 5.0 * i} for i, v in enumerate(values)]
+
+        probe = make_probe_executor(None, None, measure_torque_fn=fake_measure)
+        normal = probe(1, -65.0, 200.0)
+        probe.set_low_signal_mode(True)
+        wide = probe(1, -65.0, 200.0)
+        self.assertAlmostEqual(normal, (1.0 + 3.0 + 3.0) / 3.0)
+        self.assertAlmostEqual(wide, (1.0 + 1.0 + 1.0 + 3.0 + 3.0) / 5.0)
+
+
+class TestHardwareEdgeDisplay(unittest.TestCase):
+    def test_edge_in_claimed_window_kept_for_speeds_hidden_from_table(self):
+        converged = {
+            20.0: (100.82, 20.2),
+            25.0: (124.51, 25.0),
+            30.0: (149.13, 30.0),
+            35.0: (174.26, 35.0),
+            40.0: (199.08, 40.1),
+        }
+        edge = {"target_pct": 40.3, "rpm": 200.0, "torque": 40.3, "status": "on_target"}
+        fields = _ladder_fields_from_converged(
+            converged,
+            (20.0, 25.0, 30.0, 35.0, 40.0, 45.0),
+            tolerance_pct=2.5,
+            max_screening_rpms=6,
+            extra_rungs=[edge],
+            unreachable_targets={45.0: "out_of_range"},
+        )
+        rungs = fields["screening_rungs"]
+        forty_rows = [r for r in rungs if abs(float(r["target_pct"]) - 40.0) < 0.5]
+        self.assertEqual(len(forty_rows), 1, rungs)
+        self.assertAlmostEqual(float(forty_rows[0]["rpm"]), 199.08, places=2)
+        self.assertFalse(any(abs(float(r["target_pct"]) - 40.3) < 1e-9 for r in rungs))
+        self.assertIn(200.0, fields["screening_rpms"])
 
 
 if __name__ == "__main__":

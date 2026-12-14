@@ -82,6 +82,9 @@ class DiscoveryResult(TypedDict, total=False):
     S: Optional[float]
     landing_ok: Optional[bool]
     landing_status: Optional[LandingStatus]
+    # Thin-sample route marker ("thin_sample") and the torque floor it used.
+    discovery_route: Optional[str]
+    torque_floor_pct: Optional[float]
 
 
 @dataclass(frozen=True)
@@ -114,6 +117,12 @@ class DiscoveryConfig:
     landing_torque_window: Tuple[float, float] = (45.0, 55.0)
     min_ladder_points_for_fit: int = 3
     min_power_law_r_squared: float = 0.85
+    # Thin-sample route: when rpm_max cannot reach more than the first ladder rung,
+    # measure speeds in ``thin_sample_rpm_step`` steps down from rpm_max and keep
+    # any that settle at or above ``torque_floor_pct``.
+    thin_sample_enabled: bool = True
+    torque_floor_pct: float = 1.0
+    thin_sample_rpm_step: float = 10.0
 
 
 class ViscosityTableRow(TypedDict):

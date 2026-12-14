@@ -281,14 +281,25 @@ class CharacterizationManager:
         self._sessions.clear()
         return events
 
-    def start_cell(self, cell_id: int, rpms: Sequence[float]) -> List[Dict[str, Any]]:
+    def start_cell(
+        self,
+        cell_id: int,
+        rpms: Sequence[float],
+        *,
+        torque_floor_pct: Optional[float] = None,
+    ) -> List[Dict[str, Any]]:
+        """Start a cell session; ``torque_floor_pct`` overrides the manager floor for this cell."""
         cid = int(cell_id)
         if cid in self._sessions:
             self._sessions[cid].reset()
         session = LiveCellSession(
             cid,
             rpms,
-            torque_floor_pct=self.torque_floor_pct,
+            torque_floor_pct=(
+                self.torque_floor_pct
+                if torque_floor_pct is None
+                else float(torque_floor_pct)
+            ),
         )
         self._sessions[cid] = session
         return [{"type": "reset", "cell_id": cid}]

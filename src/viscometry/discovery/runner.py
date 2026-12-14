@@ -53,6 +53,8 @@ _STAGE2_PAYLOAD_KEYS = (
     "landing_ok",
     "landing_status",
     "ladder_status",
+    "discovery_route",
+    "torque_floor_pct",
 )
 
 
