@@ -1305,6 +1305,11 @@ class ViscometryDashboard {
     }
 
     _screeningWindowNote(entry) {
+        if (entry?.discovery_route === "thin_sample") {
+            const floor = Number(entry?.torque_floor_pct);
+            const floorText = Number.isFinite(floor) ? floor.toFixed(1) : "1.0";
+            return `<p class="screening-window-note">Thin-sample route · speeds step down from maximum RPM · kept at ≥ ${floorText}% torque</p>`;
+        }
         const targets = this._ladderTargetsFromEntry(entry);
         if (!targets || !targets.length) {
             return "";
@@ -2876,7 +2881,10 @@ class ViscometryDashboard {
             const torqueText = torque != null && Number.isFinite(Number(torque))
                 ? `${Number(torque).toFixed(1)}%`
                 : "—";
-            return `<tr><td>${Number.isFinite(target) ? target.toFixed(0) : "—"}%</td>`
+            const targetText = status === "low_torque"
+                ? "Thin sample"
+                : `${Number.isFinite(target) ? target.toFixed(0) : "—"}%`;
+            return `<tr><td>${targetText}</td>`
                 + `<td class="mono">${rpm != null ? formatRpm(rpm) : "—"}</td>`
                 + `<td class="mono">${torqueText}</td>`
                 + `<td>${this._escapeHtml(String(status).replace(/_/g, " "))}</td></tr>`;
@@ -8173,20 +8181,37 @@ class ViscometryDashboard {
         return raw && typeof raw === "object" ? raw : {};
     }
 
-    _defaultTorqueFloorPct(exp) {
+    _thinSampleFloorPct(exp, cellId) {
+        if (cellId == null) {
+            return null;
+        }
+        const results = exp?.discovery_results || {};
+        const entry = results[String(cellId)] ?? results[cellId];
+        if (!entry || entry.discovery_route !== "thin_sample") {
+            return null;
+        }
+        const floor = Number(entry.torque_floor_pct);
+        return Number.isFinite(floor) ? floor : null;
+    }
+
+    _defaultTorqueFloorPct(exp, cellId = null) {
         const settings = exp?.settings || {};
         const candidates = [
             settings.low_torque_liquid_contact_threshold_pct,
             settings.first_sample_torque_floor_pct,
             settings.torque_floor_pct,
         ];
+        let base = 10;
         for (const candidate of candidates) {
             const value = Number(candidate);
             if (Number.isFinite(value)) {
-                return value;
+                base = value;
+                break;
             }
         }
-        return 10;
+        // Thin-sample cells were discovered down to a lower floor; never trim above it.
+        const thinFloor = this._thinSampleFloorPct(exp, cellId);
+        return thinFloor != null ? Math.min(base, thinFloor) : base;
     }
 
     _normalizeCellAnalysisOverride(entry) {
@@ -8220,7 +8245,7 @@ class ViscometryDashboard {
     _cellTorqueFloorPct(exp, cellId) {
         const override = this._getCellAnalysisOverride(exp, cellId);
         return override.torque_floor_pct == null
-            ? this._defaultTorqueFloorPct(exp)
+            ? this._defaultTorqueFloorPct(exp, cellId)
             : override.torque_floor_pct;
     }
 
@@ -8263,7 +8288,7 @@ class ViscometryDashboard {
         const override = this._getCellAnalysisOverride(exp, cellId);
         const floor = override.torque_floor_pct;
         const floorChanged = floor != null
-            && Math.abs(floor - this._defaultTorqueFloorPct(exp)) >= 1e-6;
+            && Math.abs(floor - this._defaultTorqueFloorPct(exp, cellId)) >= 1e-6;
         const reincluded = (override.reincluded_heights || []).filter((height) => (
             this._heightListHas(this._autoDroppedHeightsForCell(exp, cellId), height)
         ));
@@ -8330,7 +8355,7 @@ class ViscometryDashboard {
         );
         const floor = normalized.torque_floor_pct;
         const floorChanged = floor != null
-            && Math.abs(floor - this._defaultTorqueFloorPct(exp)) >= 1e-6;
+            && Math.abs(floor - this._defaultTorqueFloorPct(exp, cellId)) >= 1e-6;
         const hasOverride = normalized.excluded_rpms.length > 0
             || excluded_heights.length > 0
             || reincluded_heights.length > 0
@@ -8379,6 +8404,8 @@ class ViscometryDashboard {
             newtonian_auto_trim_by_cell[cellKey] = false;
             if (override.torque_floor_pct != null) {
                 torque_floor_pct_by_cell[cellKey] = override.torque_floor_pct;
+            } else if (this._thinSampleFloorPct(exp, cellKey) != null) {
+                torque_floor_pct_by_cell[cellKey] = this._defaultTorqueFloorPct(exp, cellKey);
             }
         });
         return {
@@ -8649,6 +8676,11 @@ class ViscometryDashboard {
                         timestamp: p.timestamp || 0,
                     })),
                     settings: exp.settings || {},
+                    torque_floor_pct_by_cell: Object.fromEntries(
+                        (exp.cells || [])
+                            .filter((cellId) => this._thinSampleFloorPct(exp, cellId) != null)
+                            .map((cellId) => [String(cellId), this._defaultTorqueFloorPct(exp, cellId)])
+                    ),
                     newtonian_auto_trim_by_cell: Object.fromEntries(
                         (exp.cells || []).map((cellId) => [String(cellId), false])
                     ),

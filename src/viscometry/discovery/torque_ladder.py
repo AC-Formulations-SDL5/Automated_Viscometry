@@ -390,27 +390,38 @@ def _snap_ideals_to_landed(
     *,
     snap_ratio: float = SCREENING_SNAP_RATIO,
 ) -> List[float]:
-    """Replace each ideal with a nearby unused landed RPM when within ``snap_ratio``."""
+    """Replace ideals with nearby unused landed RPMs when within ``snap_ratio``.
+
+    Exact/near-exact matches are claimed first so a dense landed set cannot
+    steal a neighbor's slot (e.g. 0.11 consuming 0.12 before 0.12 snaps).
+    """
+    ideal_list = [float(v) for v in ideals if float(v) > 0]
     unused = [float(r) for r in landed_rpms if float(r) > 0]
     ratio_cap = max(1.0, float(snap_ratio))
-    chosen: List[float] = []
-    for ideal_raw in ideals:
-        ideal = float(ideal_raw)
-        if ideal <= 0:
-            continue
-        best: Optional[float] = None
-        best_ratio = float("inf")
-        for candidate in unused:
-            ratio = max(candidate, ideal) / min(candidate, ideal)
-            if ratio < best_ratio:
-                best_ratio = ratio
-                best = candidate
-        if best is not None and best_ratio <= ratio_cap:
-            chosen.append(best)
-            unused.remove(best)
-        else:
-            chosen.append(ideal)
-    return chosen
+    tight_cap = min(ratio_cap, 1.02)
+    chosen: List[Optional[float]] = [None] * len(ideal_list)
+
+    def _claim_pass(max_ratio: float) -> None:
+        for index, ideal in enumerate(ideal_list):
+            if chosen[index] is not None or ideal <= 0:
+                continue
+            best: Optional[float] = None
+            best_ratio = float("inf")
+            for candidate in unused:
+                ratio = max(candidate, ideal) / min(candidate, ideal)
+                if ratio < best_ratio:
+                    best_ratio = ratio
+                    best = candidate
+            if best is not None and best_ratio <= max_ratio:
+                chosen[index] = best
+                unused.remove(best)
+
+    _claim_pass(tight_cap)
+    _claim_pass(ratio_cap)
+    return [
+        float(chosen[index]) if chosen[index] is not None else ideal_list[index]
+        for index in range(len(ideal_list))
+    ]
 
 
 def _screening_torque_gate_trusted(
@@ -527,3 +538,84 @@ def select_screening_rpms(
     if len(selected) > cap:
         return [round_rpm_2dp(rpm) for rpm in _pick_logspaced(selected, cap)]
     return [round_rpm_2dp(rpm) for rpm in selected]
+
+
+DEFAULT_TORQUE_FLOOR_PCT: float = 1.0
+DEFAULT_THIN_SAMPLE_RPM_STEP: float = 10.0
+
+
+def thin_sample_rpm_grid(
+    rpm_max: float,
+    count: int,
+    *,
+    step: float = DEFAULT_THIN_SAMPLE_RPM_STEP,
+    rpm_min: float = 0.1,
+) -> List[float]:
+    """Thin-sample walk order: ``rpm_max``, then ``step`` lower, for ``count`` speeds.
+
+    ``count`` is clamped like the screening cap (1-15). The grid is returned
+    highest first and stops before it would drop to ``rpm_min`` or below.
+    """
+    from viscometry.discovery.rpm_calibration import round_rpm_2dp
+
+    top = float(rpm_max)
+    spacing = float(step)
+    if top <= 0 or spacing <= 0:
+        return []
+    floor = float(rpm_min)
+    grid: List[float] = []
+    for index in range(clamp_max_screening_rpms(count)):
+        rpm = round_rpm_2dp(top - spacing * index)
+        if rpm <= floor and index > 0:
+            break
+        if rpm <= 0:
+            break
+        grid.append(rpm)
+    return grid
+
+
+def is_thin_sample_torque(
+    ceiling_torque: Optional[float],
+    first_target_pct: float,
+    *,
+    tolerance_pct: float = DEFAULT_LADDER_TOLERANCE_PCT,
+) -> bool:
+    """True when the ``rpm_max`` reading cannot support more than the first rung.
+
+    At or below ``first_target + tolerance`` no lower speed can reach any rung
+    above the first one, so the ladder is replaced by the thin-sample route.
+    """
+    if ceiling_torque is None:
+        return False
+    try:
+        reading = float(ceiling_torque)
+    except (TypeError, ValueError):
+        return False
+    return reading <= float(first_target_pct) + float(tolerance_pct) + 1e-9
+
+
+def select_thin_sample_rpms(
+    readings: Dict[float, float],
+    *,
+    floor_pct: float = DEFAULT_TORQUE_FLOOR_PCT,
+    count: int = DEFAULT_MAX_SCREENING_RPMS,
+    rpm_max: float = 200.0,
+    step: float = DEFAULT_THIN_SAMPLE_RPM_STEP,
+    rpm_min: float = 0.1,
+) -> List[float]:
+    """Speeds from the thin-sample grid that read at or above ``floor_pct``.
+
+    Walks the grid from ``rpm_max`` downward and stops at the first speed that is
+    missing or below the floor (torque falls with speed, so lower speeds are lower
+    still). Returns the kept speeds in ascending order.
+    """
+    from viscometry.discovery.rpm_calibration import round_rpm_2dp
+
+    measured = {round_rpm_2dp(float(r)): float(t) for r, t in readings.items()}
+    kept: List[float] = []
+    for rpm in thin_sample_rpm_grid(rpm_max, count, step=step, rpm_min=rpm_min):
+        torque = measured.get(rpm)
+        if torque is None or torque < float(floor_pct):
+            break
+        kept.append(rpm)
+    return sorted(kept)

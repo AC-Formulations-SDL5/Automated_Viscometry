@@ -82,5 +82,8 @@
   ],
   "min_ladder_points_for_fit": 3,
   "min_power_law_r_squared": 0.85,
+  "thin_sample_enabled": true,
+  "torque_floor_pct": 1.0,
+  "thin_sample_rpm_step": 10.0,
   "notes": "K_BULK: manual_csv_median_surface_scaled, n=102; power_law: log_log_torque_corrected_50pct, n=102, R\u00b2=0.9998"
 }

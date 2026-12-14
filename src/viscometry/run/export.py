@@ -153,6 +153,14 @@ def _append_discovery_csv_metadata(csv_writer) -> None:
                 f"{'' if p_eta is None else p_eta},"
                 f"{'' if ladder_tgt is None else ladder_tgt}",
             ])
+    for cell_key in sorted(results.keys(), key=lambda k: int(k)):
+        entry = results.get(cell_key) or {}
+        if entry.get("discovery_route") != "thin_sample":
+            continue
+        csv_writer.writerow([
+            f"# Thin-sample route: Cell {cell_key} speeds={entry.get('screening_rpms') or []} "
+            f"torque_floor_pct={entry.get('torque_floor_pct', '')}"
+        ])
     csv_writer.writerow([])
 
 
